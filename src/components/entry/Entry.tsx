@@ -1,0 +1,163 @@
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
+import { AccountSetup } from '../onboarding/AccountSetup';
+import { resolveSession } from '../../lib/session';
+
+type Stage = 'splash' | 'hero' | 'welcome';
+
+/** The logo gets at least this long on screen, so it never flashes past. */
+const SPLASH_MS = 1500;
+
+/**
+ * The way into the app. The logo shows while the session is checked; a teacher
+ * who is already signed in (or set up on this device before) goes straight to
+ * the dashboard, everyone else lands on the welcome screen.
+ */
+export default function Entry() {
+  const navigate = useNavigate();
+  const [stage, setStage] = useState<Stage>('splash');
+  const [known, setKnown] = useState(false);
+  const [checkDone, setCheckDone] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSplashDone(true), SPLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void resolveSession().then((signedIn) => {
+      if (!active) return;
+      setKnown(signedIn);
+      setCheckDone(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Leave the logo only once the session question is answered.
+  useEffect(() => {
+    if (stage !== 'splash' || !splashDone || !checkDone) return;
+    setStage(known ? 'welcome' : 'hero');
+  }, [stage, splashDone, checkDone, known]);
+
+  if (stage === 'splash') return <Splash />;
+  if (stage === 'hero') return <HeroStage onStart={() => setStage('welcome')} />;
+  if (stage === 'welcome' && known) return <Navigate to="/app" replace />;
+
+  if (stage === 'welcome') {
+    return (
+      <WelcomeStage
+        onDone={() => {
+          try {
+            window.localStorage.setItem('recult:celebrate-home', '1');
+          } catch {
+            // Celebration is cosmetic; missing storage is fine.
+          }
+          navigate('/app', { replace: true });
+        }}
+      />
+    );
+  }
+
+  return null;
+}
+
+/**
+ * One loading screen for both the website and the installed app: the logo and
+ * the sweep line, nothing else. The phone's own first launch image cannot be
+ * changed by code, so this screen is made to look exactly like the one that
+ * follows it.
+ */
+function Splash() {
+  return (
+    <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#f3fbf7] px-6">
+      <div className="splash-rise flex flex-col items-center text-center">
+        <img
+          src="/logo-loading.png"
+          alt="TuitionBook"
+          className="h-auto w-[min(82vw,320px)]"
+        />
+      </div>
+
+      <span className="mt-10 h-[3px] w-36 overflow-hidden rounded-full bg-brand/15" aria-hidden>
+        <span className="splash-sweep block h-full w-1/2 rounded-full bg-brand" />
+      </span>
+      <span className="sr-only" role="status">
+        Checking your sign-in
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The first picture a new teacher sees: the boat on the green river, a white
+ * fade from the bottom, the greeting and one button. It uses the tall picture
+ * on a phone and the wide one on a PC or a tablet held sideways.
+ */
+function HeroStage({ onStart }: { onStart: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] overflow-hidden bg-[#d9f6ec]">
+      <picture>
+        <source media="(min-aspect-ratio: 1/1)" srcSet="/landing/hero-wide.png" />
+        <img
+          src="/landing/hero-portrait.png"
+          alt=""
+          draggable={false}
+          className="hero-img fade-in absolute inset-0 size-full select-none object-cover"
+        />
+      </picture>
+
+      {/* A soft white fade from the bottom, so the text sits on a calm ground. */}
+      <div className="hero-fade pointer-events-none absolute inset-x-0 bottom-0 h-[52%] sm:h-[48%]" aria-hidden />
+
+      <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-[max(28px,env(safe-area-inset-bottom))] sm:px-10 md:px-14 lg:px-20">
+        <div className="mx-auto flex w-full max-w-[1180px] flex-col items-center gap-6 text-center md:gap-7">
+          <div className="flex flex-col items-center">
+            <h1 className="hero-in font-headline text-[clamp(42px,11vw,64px)] font-bold uppercase leading-[0.94] tracking-[-0.02em] text-[#0b4a36] md:text-[clamp(52px,5.6vw,82px)]">
+              Hey, teacher
+            </h1>
+            <p
+              className="hero-in font-headline mt-3 text-[clamp(20px,5.4vw,30px)] font-bold leading-tight tracking-[-0.01em] text-accent md:mt-4 md:text-[clamp(24px,2.6vw,36px)]"
+              style={{ animationDelay: '0.06s' }}
+            >
+              Manage your fees smartly
+            </p>
+          </div>
+
+          <div className="hero-in w-full md:w-auto" style={{ animationDelay: '0.12s' }}>
+            <button
+              type="button"
+              onClick={onStart}
+              className="tap hero-cta group flex h-16 w-full items-center justify-between gap-4 rounded-full px-7 font-headline text-[17px] font-semibold text-white md:mx-auto md:h-[62px] md:w-[320px] md:px-8"
+            >
+              <span>Start for free</span>
+              <ArrowUpRight
+                className="size-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The front door. It carries the sign-in itself — the same Google and email
+ * buttons as the account step — so nobody meets a second, identical screen
+ * before the book is made.
+ */
+function WelcomeStage({ onDone }: { onDone: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] overflow-y-auto">
+      <div className="relative mx-auto flex min-h-full w-full max-w-[430px] flex-col px-6 pb-7 pt-11">
+        <AccountSetup welcome authFirst onDone={onDone} />
+      </div>
+    </div>
+  );
+}

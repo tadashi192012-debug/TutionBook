@@ -1,0 +1,220 @@
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AlertTriangle } from 'lucide-react';
+import { NavDock, NavDrawer } from './components/layout/Sidebar';
+import { Topbar } from './components/layout/Topbar';
+import { InlineNotice } from './components/layout/InlineNotice';
+import { useApp } from './state/AppContext';
+import { ensureGradeClasses, ensureInvoicesForMonth } from './lib/repo';
+import { ensureExamDefaults } from './lib/examRepo';
+import { useSetupOpen } from './lib/setupMode';
+import { currentMonth } from './lib/date';
+import Dashboard from './pages/Dashboard';
+import Fees from './pages/Fees';
+import Classes from './pages/Classes';
+import Reports from './pages/Reports';
+import ImportExport from './pages/ImportExport';
+import ClassFees from './pages/ClassFees';
+import StudentSheets from './pages/StudentSheets';
+import Exams from './pages/Exams';
+import ExamFolder from './pages/ExamFolder';
+import ExamForm from './pages/ExamForm';
+import ExamMarks from './pages/ExamMarks';
+import ExamResults from './pages/ExamResults';
+import TuitionProfile from './pages/TuitionProfile';
+import SettingsPage from './pages/Settings';
+import Install from './pages/Install';
+import Entry from './components/entry/Entry';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { isPortalCode } from './lib/linkCode';
+
+/** Both new pages need Firestore, so they load only when opened. */
+const AddStudents = lazy(() => import('./pages/AddStudents'));
+const StudentLink = lazy(() => import('./pages/StudentLink'));
+
+function PageSkeleton() {
+  return <div className="h-64 animate-pulse rounded-xl border border-line bg-surface" />;
+}
+
+/** Pages of the app itself. A five-character link code must never shadow one. */
+const APP_SEGMENTS = new Set([
+  'app',
+  'fees',
+  'classes',
+  'class-fees',
+  'student-sheets',
+  'exams',
+  'tuition-profile',
+  'backup',
+  'reports',
+  'import-export',
+  'settings',
+  'add-students',
+]);
+
+/**
+ * "…/Sug03" is a student's registration link; everything else one segment long
+ * is an app page. Both share the root, so the shape of the word decides — read
+ * from the path before routing, so the app shell keeps its own plain routes.
+ */
+function RootRoutes() {
+  const { pathname } = useLocation();
+  const segments = pathname.split('/').filter(Boolean);
+  let code = '';
+  if (segments.length === 1) {
+    try {
+      code = decodeURIComponent(segments[0]).toLowerCase();
+    } catch {
+      code = segments[0].toLowerCase();
+    }
+  }
+  if (code && isPortalCode(code) && !APP_SEGMENTS.has(code)) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+        <StudentLink code={code} />
+      </Suspense>
+    );
+  }
+  return <AppShell />;
+}
+
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
+          <div className="glass-strong w-full max-w-md rounded-2xl border border-line bg-surface/80 p-6 card-shadow">
+            <div className="flex items-center gap-2 text-danger">
+              <AlertTriangle className="size-5" aria-hidden />
+              <h1 className="text-base font-semibold">Something went wrong</h1>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              The screen failed to render. Your saved records are untouched and still stored in this
+              browser. Reload to continue — if the problem repeats, export a backup from Backup.
+            </p>
+            <pre className="mt-3 max-h-32 overflow-auto rounded-lg bg-neutral-50 p-2 text-[11px] text-neutral-600">
+              {this.state.error.message}
+            </pre>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="tap mt-4 h-10 rounded-full border border-brand/40 bg-brand px-4 text-sm font-semibold text-[#04231b] hover:bg-brand-dark"
+            >
+              Reload the app
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AppShell() {
+  const [navOpen, setNavOpen] = useState(false);
+  const { month } = useApp();
+  const location = useLocation();
+
+  /** The book setup takes the top bar: no menu, no month calendar there. */
+  const setupOpen = useSetupOpen();
+
+  // Idempotent monthly fee generation: safe to run on every load.
+  useEffect(() => {
+    const run = async () => {
+      try {
+        await ensureGradeClasses();
+        // Creates the four default exam folders once; never duplicates them.
+        await ensureExamDefaults();
+        const months = month === currentMonth() ? [month] : [month, currentMonth()];
+        for (const target of months) {
+          await ensureInvoicesForMonth(target);
+        }
+      } catch {
+        // Storage problems are surfaced by the provider banner.
+      }
+    };
+    void run();
+  }, [month]);
+
+  useEffect(() => {
+    // Jump straight to the top on a page change: the smooth page scroll would
+    // crawl the whole list back up before the new page is readable.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname]);
+
+  return (
+    <div className="min-h-full">
+      <NavDrawer open={navOpen} onClose={() => setNavOpen(false)} />
+      <NavDock />
+      <InlineNotice />
+      <div className="md:pl-[272px]">
+        {setupOpen ? null : (
+          <Topbar onOpenNav={() => setNavOpen(true)} menuHiddenOnDesktop />
+        )}
+        <main className="mx-auto w-full max-w-[1180px] px-3 pb-12 pt-3 sm:px-5 sm:pt-4 md:px-8 print:max-w-none print:p-0">
+          <div key={location.pathname} className="page-in">
+            <Routes>
+              <Route path="/app" element={<Dashboard />} />
+              <Route
+                path="/add-students"
+                element={
+                  <Suspense fallback={<PageSkeleton />}>
+                    <AddStudents />
+                  </Suspense>
+                }
+              />
+              <Route path="/fees" element={<Fees />} />
+              <Route path="/classes" element={<Classes />} />
+              <Route path="/class-fees" element={<ClassFees />} />
+              <Route path="/student-sheets" element={<StudentSheets />} />
+              <Route path="/exams" element={<Exams />} />
+              <Route path="/exams/folder/:folderId" element={<ExamFolder />} />
+              <Route path="/exams/new" element={<ExamForm />} />
+              <Route path="/exams/:examId/edit" element={<ExamForm />} />
+              <Route path="/exams/:examId/marks" element={<ExamMarks />} />
+              <Route path="/exams/:examId/results" element={<ExamResults />} />
+              <Route path="/tuition-profile" element={<TuitionProfile />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/backup" element={<ImportExport />} />
+              <Route path="/import-export" element={<ImportExport />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/app" replace />} />
+            </Routes>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function RootGate() {
+  const { standalone, installed } = usePwaInstall();
+  // Browser visitors see the install landing page; an installed app (or one
+  // running in its own window) goes straight to the app's front door.
+  if (standalone || installed) return <Entry />;
+  return <Install />;
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <Routes>
+        {/* Browser visitors see the install landing page; the PWA opens the app. */}
+        <Route path="/" element={<RootGate />} />
+        <Route path="/login" element={<Entry />} />
+        <Route path="/pwahome" element={<Entry />} />
+        {/* The old marketing page still exists, just no longer at the root. */}
+        <Route path="/about" element={<Install />} />
+        <Route path="/install" element={<Install />} />
+        <Route path="/download" element={<Install />} />
+        <Route path="*" element={<RootRoutes />} />
+      </Routes>
+    </ErrorBoundary>
+  );
+}

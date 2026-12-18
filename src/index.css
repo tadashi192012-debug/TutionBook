@@ -1,0 +1,931 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Type: the editorial serif carries headings and the wordmark, a calm sans
+     carries the interface. Hind Siliguri covers Bangla. */
+  --font-sans:
+    'Inter', 'Hind Siliguri', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans Bengali', sans-serif;
+  /* Headings follow the interface face: bold, tight and geometric, the way the
+     premium control panel reads. */
+  --font-display:
+    'Inter', 'Hind Siliguri', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-hero:
+    'Playfair Display', 'Newsreader', 'Hind Siliguri', Georgia, 'Times New Roman', serif;
+  --font-headline:
+    'Fira Sans', 'Inter', 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
+
+  /* Premium porcelain canvas: a pale mint wash that lightens toward the
+     centre, with white panes floating on top of it. */
+  --color-canvas: #f3fbf7;
+  /* Surfaces are milky white glass, so every card, field and table lifts off
+     the canvas without each one having to opt in. */
+  --color-surface: rgb(255 255 255 / 0.8);
+  --color-surface-2: rgb(255 255 255 / 0.62);
+  --color-line: rgb(9 61 45 / 0.09);
+  --color-line-strong: rgb(9 61 45 / 0.16);
+  --color-ink: #08251d;
+  --color-ink-soft: #2f574d;
+  --color-muted: #6f8f85;
+
+  /* Seafoam: the single living accent — the ring, tabs and anything settled. */
+  --color-brand: #10bfa0;
+  --color-brand-dark: #16c8ac;
+  --color-brand-soft: rgb(16 191 160 / 0.11);
+  --color-accent: #0e9f92;
+  --color-accent-soft: rgb(14 159 146 / 0.1);
+
+  --color-danger: #e85843;
+  --color-danger-soft: rgb(255 111 92 / 0.11);
+  --color-warn: #c98a20;
+  --color-warn-soft: rgb(232 165 60 / 0.13);
+  --color-success: #0e9f74;
+  --color-success-soft: rgb(18 185 129 / 0.1);
+
+  /* Neutral ramp for a light canvas: quiet fills are deep-green ink at low
+     alpha, and the "dark" ends are the deep inks themselves. */
+  --color-neutral-50: rgb(8 58 44 / 0.035);
+  --color-neutral-100: rgb(8 58 44 / 0.06);
+  --color-neutral-200: rgb(8 58 44 / 0.09);
+  --color-neutral-300: rgb(8 58 44 / 0.13);
+  --color-neutral-400: rgb(8 37 29 / 0.38);
+  --color-neutral-500: rgb(8 37 29 / 0.52);
+  --color-neutral-600: #4a6b60;
+  --color-neutral-700: #35564c;
+  --color-neutral-800: #1e3b32;
+  --color-neutral-900: #0b241c;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+    background: var(--color-canvas);
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    /* The canvas colour lives on <html> so the fixed pseudo layer can sit
+       above it; an opaque body fill would paint over it. */
+    background: transparent;
+    /* Nothing may push the page sideways: a control that is a few pixels too
+       wide would otherwise let the whole screen slide under the finger.
+       `clip` stops that without turning the body into a scroll container,
+       which would break the sticky top bar. */
+    overflow-x: clip;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * The porcelain backdrop. A pale mint wash that glows behind the ring and
+   * fades to near-white at the edges, so the white panes read as glass on
+   * paper instead of boxes on a wall.
+   * ------------------------------------------------------------------ */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  body::before {
+    z-index: -2;
+    background:
+      radial-gradient(95% 62% at 50% -6%, #d2f6e7 0%, #e9faf2 46%, #f5fcf9 100%),
+      linear-gradient(180deg, #f1fbf6, #f7fcfa);
+  }
+
+
+  @media (min-width: 768px) {
+    body::before {
+      background:
+        radial-gradient(70% 58% at 50% -10%, #d2f6e7 0%, #ecfbf5 48%, #f7fdfa 100%),
+        linear-gradient(180deg, #f1fbf6, #f7fcfa);
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+
+  /* Native controls (date pickers, dropdowns) follow the light canvas. */
+  select option {
+    background: #ffffff;
+    color: var(--color-ink);
+  }
+
+  ::selection {
+    background: rgb(16 191 160 / 0.2);
+    color: #06231b;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(9 61 45 / 0.18) transparent;
+  }
+  *::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgb(9 61 45 / 0.16);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(9 61 45 / 0.28);
+    background-clip: content-box;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Glass: a lit top edge, a milky fill and a blurred canopy behind.
+   * `background-image` is used on purpose so a `bg-*` colour can still
+   * sit underneath without either utility winning a specificity fight.
+   * ------------------------------------------------------------------ */
+  .glass {
+    background-image: linear-gradient(
+      158deg,
+      rgb(255 255 255 / 0.94),
+      rgb(250 255 253 / 0.78) 52%,
+      rgb(255 255 255 / 0.86)
+    );
+    border-color: rgb(9 61 45 / 0.08);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+  }
+
+  .glass-strong {
+    background-image: linear-gradient(
+      158deg,
+      rgb(255 255 255 / 0.99),
+      rgb(248 254 251 / 0.95) 55%,
+      rgb(255 255 255 / 0.96)
+    );
+    border-color: rgb(9 61 45 / 0.1);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    backdrop-filter: blur(26px) saturate(160%);
+  }
+
+  /* Quiet tint for surfaces that scroll: no blur, so long lists stay cheap. */
+  .glass-tint {
+    background-image: linear-gradient(
+      160deg,
+      rgb(255 255 255 / 0.92),
+      rgb(250 255 253 / 0.8) 60%,
+      rgb(255 255 255 / 0.86)
+    );
+    border-color: rgb(9 61 45 / 0.08);
+  }
+
+  /* A single hairline of light across the top edge of a glass panel. */
+  .sheen {
+    position: relative;
+    isolation: isolate;
+  }
+  .sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(16 191 160 / 0.32),
+      rgb(16 191 160 / 0.08) 70%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  /* Dark ink on a light accent fill, wherever a solid chip still uses
+     `text-white`: moss and coral are light, so white would vanish. */
+  .bg-brand.text-white {
+    color: #04231b;
+  }
+  .bg-danger.text-white {
+    color: #fff;
+  }
+
+  /* Premium lift: a lit top edge and a soft, wide shadow in green-grey that
+     stays almost invisible — the pane reads as paper, not as a floating box. */
+  .card-shadow {
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 1),
+      0 1px 2px rgb(16 191 160 / 0.08),
+      0 18px 40px -30px rgb(16 191 160 / 0.35);
+  }
+
+  .pop-shadow {
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 1),
+      0 2px 8px -2px rgb(9 61 45 / 0.1),
+      0 32px 68px -30px rgb(9 61 45 / 0.4);
+  }
+
+  .glow-brand {
+    box-shadow:
+      0 1px 0 0 rgb(255 255 255 / 0.6) inset,
+      0 12px 26px -16px rgb(16 191 160 / 0.6);
+  }
+
+  .accent-text {
+    color: var(--color-accent);
+  }
+
+  .hairline {
+    background: var(--color-line);
+  }
+
+  .grid-cell {
+    outline: none;
+  }
+  .grid-cell:focus {
+    box-shadow: inset 0 0 0 2px var(--color-brand);
+    background: rgb(140 233 168 / 0.08);
+  }
+
+  /* A hard, bright edge for the boxes a tutor touches most: the search bar,
+     the student rows and the information panels. One shared rule keeps them
+     all reading the same. */
+  .edge {
+    border-color: rgb(9 61 45 / 0.12);
+    /* Black shadow on every side, not only below: the bar lifts off the page. */
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 1),
+      0 0 0 1px rgb(9 61 45 / 0.06),
+      0 1px 3px rgb(0 0 0 / 0.1),
+      0 6px 16px -8px rgb(0 0 0 / 0.2),
+      0 0 12px -4px rgb(0 0 0 / 0.1);
+    transition: box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .edge:focus-within {
+    border-color: rgb(9 61 45 / 0.18);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 1),
+      0 0 0 1px rgb(9 61 45 / 0.08),
+      0 2px 6px rgb(0 0 0 / 0.13),
+      0 9px 22px -8px rgb(0 0 0 / 0.24),
+      0 0 16px -4px rgb(0 0 0 / 0.12);
+  }
+
+  /* Smooth, springy interactions shared by every control. */
+  .tap {
+    transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+    transition-duration: 260ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tap:active {
+    transform: scale(0.97);
+  }
+
+  .lift {
+    transition-property: transform, box-shadow, border-color, background-color;
+    transition-duration: 360ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+
+  .rise-in {
+    animation: rise-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .pop-in {
+    animation: pop-in 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .fade-in {
+    animation: fade-in 0.45s ease-out both;
+  }
+
+  .page-in {
+    animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .step-slide-in {
+    animation: step-slide-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+
+  /* Sheets only run this animation while they are on screen, so a standing
+     will-change costs nothing once the box is gone. */
+  .sheet-in {
+    animation: sheet-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+
+  .sheet-out {
+    animation: sheet-out 0.32s cubic-bezier(0.4, 0, 1, 1) both;
+    will-change: transform, opacity;
+  }
+
+  .overlay-in {
+    animation: fade-in 0.3s ease-out both;
+  }
+
+  .overlay-out {
+    animation: overlay-out 0.3s ease-in both;
+  }
+
+  /* Month label swaps direction with the arrow that was pressed. */
+  .month-slide-next {
+    animation: month-slide-next 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .month-slide-prev {
+    animation: month-slide-prev 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Children drift in one after another. */
+  .stagger > * {
+    animation: rise-in 0.66s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .stagger > *:nth-child(1) {
+    animation-delay: 0.02s;
+  }
+  .stagger > *:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .stagger > *:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .stagger > *:nth-child(4) {
+    animation-delay: 0.2s;
+  }
+  .stagger > *:nth-child(5) {
+    animation-delay: 0.26s;
+  }
+  /* Only the first rows drift in. A long list is painted in one go, so
+     scrolling and searching never wait on row-by-row animation. */
+  .stagger > *:nth-child(n + 6) {
+    animation: none;
+  }
+
+  .soft-pulse {
+    animation: soft-pulse 2.4s ease-in-out infinite;
+  }
+
+  /* Splash: the mark settles in, and a thin moss light sweeps the bar. */
+  .splash-rise {
+    animation: rise-in 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .splash-sweep {
+    animation: splash-sweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  /* Navigation drawer: keyframes instead of class-swap transitions, so the
+     slide-in and the slide-out both play all the way to the edge. */
+  .drawer-panel-in {
+    animation: drawer-panel-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    will-change: transform, opacity;
+  }
+  .drawer-panel-out {
+    animation: drawer-panel-out 0.45s cubic-bezier(0.45, 0, 0.85, 1) both;
+    will-change: transform, opacity;
+  }
+  .drawer-overlay-in {
+    animation: drawer-overlay-in 0.4s ease-out both;
+  }
+  .drawer-overlay-out {
+    animation: drawer-overlay-out 0.35s ease-in both;
+  }
+  .drawer-item-in {
+    animation: drawer-item-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  /* Right-hand detail panel: slides in from the right edge and back out. */
+  .drawer-right-in {
+    animation: drawer-right-in 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform;
+  }
+  .drawer-right-out {
+    animation: drawer-right-out 0.35s cubic-bezier(0.4, 0, 1, 1) both;
+    will-change: transform;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes step-slide-in {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes celebrate-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px) rotate(0deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100vh) rotate(540deg);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.99);
+  }
+}
+
+@keyframes overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes month-slide-next {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes month-slide-prev {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes drawer-panel-in {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes drawer-panel-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes drawer-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drawer-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes drawer-item-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes drawer-right-in {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes drawer-right-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes splash-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(240%);
+  }
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .pop-in,
+  .fade-in,
+  .page-in,
+  .step-slide-in,
+  .sheet-in,
+  .sheet-out,
+  .overlay-in,
+  .overlay-out,
+  .month-slide-next,
+  .month-slide-prev,
+  .soft-pulse,
+  .splash-rise,
+  .splash-sweep,
+  .stagger > * {
+    animation: none !important;
+  }
+  .tap,
+  .lift {
+    transition: none !important;
+  }
+  .tap:active,
+  .lift:hover {
+    transform: none !important;
+  }
+  [data-drawer] * {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  /* Keep the drawer sliding even with reduced motion — just quicker, so it
+     never snaps straight into place. */
+  [data-drawer] .drawer-panel-in,
+  [data-drawer] .drawer-panel-out,
+  [data-drawer] .drawer-item-in,
+  [data-drawer] .drawer-overlay-in,
+  [data-drawer] .drawer-overlay-out {
+    animation-duration: 0.2s !important;
+    animation-delay: 0ms !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #fff;
+    color: #141413;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Landing page — scroll reveals, the gentle float and the canopy glow.
+ * ------------------------------------------------------------------ */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.float-soft {
+  animation: float-soft 10s ease-in-out infinite;
+}
+
+.float-soft-slow {
+  animation: float-soft 13s ease-in-out infinite;
+  animation-delay: 0.8s;
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+/* A slow breathing halo behind the hero device. */
+.glow-breathe {
+  animation: glow-breathe 12s ease-in-out infinite;
+}
+
+/* Opacity alone: scaling a large blurred glow repaints it every frame. */
+@keyframes glow-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .float-soft,
+  .float-soft-slow,
+  .glow-breathe {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Student link — step changes and the congratulations screen.
+ * ------------------------------------------------------------------ */
+.step-in {
+  animation: step-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.celebrate-pop {
+  animation: celebrate-pop 0.88s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes celebrate-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.celebrate-rise {
+  animation: rise-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 0.02s;
+}
+
+.check-draw {
+  stroke-dasharray: 44;
+  stroke-dashoffset: 44;
+  animation: check-draw 0.78s 0.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.confetti-piece {
+  opacity: 0;
+  animation: confetti-fall 3.2s cubic-bezier(0.3, 0.1, 0.5, 1) both;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -30px, 0) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift, 0px), 210px, 0) rotate(var(--spin, 220deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-in,
+  .celebrate-pop,
+  .celebrate-rise,
+  .confetti-piece {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .check-draw {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Landing hero — a crest of light that travels along the wave line.
+ * The travel itself is SMIL inside Landing.tsx; the crest is simply
+ * hidden when motion is not wanted.
+ * ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .hero-wave-shine {
+    display: none;
+  }
+}
+
+/* Intro tour overlay: fade in from top and bottom. */
+.intro-overlay-in {
+  animation: fade-in 0.35s ease-out both;
+}
+
+.intro-card-in {
+  animation: intro-card-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-from-top {
+  animation: intro-from-top 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-from-bottom {
+  animation: intro-from-bottom 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-image-in {
+  animation: intro-image-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-step-in {
+  animation: intro-step-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes intro-card-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes intro-from-top {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes intro-from-bottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes intro-image-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes intro-step-in {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}

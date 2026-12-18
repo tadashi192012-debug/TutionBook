@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+.env
+.env.*
+!.env.example
+npm-debug.log*
+artifacts/
+
+# Android release signing material
+android/keystore/
+android/local.properties
+android/app/build/
+android/build/
