@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { installApp, usePwaInstall } from '../hooks/usePwaInstall';
+import { installApp } from '../hooks/usePwaInstall';
 
 /** The install flow always shows "Installing…" for this long. */
 const INSTALL_MS = 15000;
@@ -76,19 +76,11 @@ function readLang(): Lang {
 }
 
 export default function Install() {
-  const { installed, standalone } = usePwaInstall();
   const [lang, setLang] = useState<Lang>(readLang);
   const [menuOpen, setMenuOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const timer = useRef<number | null>(null);
   const copy = COPY[lang];
-
-  useEffect(() => {
-    if (installed || standalone) {
-      // Fresh open of the installed app: nothing to install here.
-      setPhase('done');
-    }
-  }, [installed, standalone]);
 
   useEffect(() => {
     return () => {

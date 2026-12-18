@@ -25,7 +25,6 @@ import TuitionProfile from './pages/TuitionProfile';
 import SettingsPage from './pages/Settings';
 import Install from './pages/Install';
 import Entry from './components/entry/Entry';
-import { usePwaInstall } from './hooks/usePwaInstall';
 import { isPortalCode } from './lib/linkCode';
 
 /** Both new pages need Firestore, so they load only when opened. */
@@ -194,19 +193,8 @@ function AppShell() {
 }
 
 function RootGate() {
-  const { standalone, installed } = usePwaInstall();
-  // Browser visitors see the install landing page; an installed app (or one
-  // running in its own window) goes straight to the app's front door.
-  if (standalone || installed) {
-    // Keep the landing page on screen while the 15-second install message runs.
-    let installing = false;
-    try {
-      installing = window.sessionStorage.getItem('tb:install-flow') === '1';
-    } catch {
-      // No storage: fall through to the normal gate.
-    }
-    if (!installing) return <Entry />;
-  }
+  // The main page is always the landing page first, for everyone. The rest of
+  // the app opens from it ("use in browser", or the app's own routes).
   return <Install />;
 }
 
