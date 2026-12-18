@@ -1,5 +1,5 @@
 /* TuitionBook service worker: offline-first app shell. */
-const CACHE_NAME = 'tuitionbook-v24';
+const CACHE_NAME = 'tuitionbook-v25';
 const APP_SHELL = [
   '/',
   '/index.html',
