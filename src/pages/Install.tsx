@@ -16,14 +16,8 @@ import {
 import clsx from 'clsx';
 import { installApp, usePwaInstall } from '../hooks/usePwaInstall';
 
-/** The install flow always shows "Installing…" for this long. */
-const INSTALL_MS = 15000;
-
 /** How long the full screen fades out or in. */
 const FADE_MS = 280;
-
-/** Keeps the landing page on screen while the 15-second install message runs. */
-export const INSTALL_FLOW_KEY = 'tb:install-flow';
 
 /** The app's all-round shadow: the same one the month box in the top bar wears. */
 const EDGE_SHADOW =
@@ -41,8 +35,8 @@ const COPY = {
     installing: 'Installing…',
     done: 'Check your home screen',
     useBrowser: 'Use in browser',
-    trustedA: 'Real person,',
-    trustedB: 'Real impact.',
+    trustedA: 'Trusted by',
+    trustedB: 'Real teachers.',
     why: 'Why TuitionBook?',
     everything: ['Everything You Need.', "Nothing You Don't."],
     features: [
@@ -72,15 +66,15 @@ const COPY = {
   },
   bn: {
     titleTop: 'টিউশন ফি ম্যানেজ করুন',
-    titleMid: 'কোনো চিন্তা ছাড়াই',
-    titleEnd: 'সহজে।',
+    titleMid: 'কোনো ঝামেলা',
+    titleEnd: 'ছাড়াই।',
     sub: 'বাংলাদেশের স্মার্ট শিক্ষকদের জন্য একটি সহজ, শক্তিশালী ও ফ্রি সমাধান।',
-    install: 'ফ্রিতে ইনস্টল করুন',
-    installing: 'ইনস্টল হচ্ছে…',
-    done: 'হোম স্ক্রিন দেখুন',
+    install: 'Install for free',
+    installing: 'Installing…',
+    done: 'Check your home screen',
     useBrowser: 'ব্রাউজারে ব্যবহার করুন',
-    trustedA: 'প্রকৃত মানুষ,',
-    trustedB: 'প্রকৃত প্রভাব।',
+    trustedA: 'বিশ্বস্ত',
+    trustedB: 'প্রকৃত শিক্ষক।',
     why: 'কেন TuitionBook?',
     everything: ['যা দরকার সব আছে।', 'বাড়তি কিছু নেই।'],
     features: [
@@ -112,11 +106,11 @@ const COPY = {
 
 /** Real photos of Bangladeshi people (Pexels, free licence). */
 const PEOPLE = [
-  { src: '/landing/people/p13120070.jpg', alt: 'Teacher' },
-  { src: '/landing/people/p32413917.jpg', alt: 'Teacher' },
-  { src: '/landing/people/p19784621.jpg', alt: 'Teacher' },
-  { src: '/landing/people/p34775930.jpg', alt: 'Teacher' },
-  { src: '/landing/people/p34136481.jpg', alt: 'Teacher' },
+  { src: '/landing/people/teacher-1.jpg', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-2.jpg', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-3.jpg', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-4.jpg', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-5.jpg', alt: 'Bangladeshi teacher' },
 ];
 
 type Phase = 'idle' | 'installing' | 'done';
@@ -226,7 +220,6 @@ export default function Install() {
   // Already on the device: the button says so from the first paint.
   const [phase, setPhase] = useState<Phase>(installed ? 'done' : 'idle');
   const [shown, setShown] = useState(false);
-  const timer = useRef<number | null>(null);
   const fadeTimer = useRef<number | null>(null);
   const copy = COPY[lang];
 
@@ -236,16 +229,13 @@ export default function Install() {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  // The app was installed (now, or on an earlier visit): show the done label.
+  // Chrome says the app is on the device: show the done label.
   useEffect(() => {
-    if (!installed) return;
-    if (timer.current) window.clearTimeout(timer.current);
-    setPhase('done');
+    if (installed) setPhase('done');
   }, [installed]);
 
   useEffect(() => {
     return () => {
-      if (timer.current) window.clearTimeout(timer.current);
       if (fadeTimer.current) window.clearTimeout(fadeTimer.current);
     };
   }, []);
@@ -278,22 +268,16 @@ export default function Install() {
     fadeThrough(() => navigate('/login'));
   };
 
-  const handleInstall = () => {
+  const handleInstall = async () => {
     if (phase !== 'idle') return;
     setMenuOpen(false);
     setPhase('installing');
-    try {
-      window.sessionStorage.setItem(INSTALL_FLOW_KEY, '1');
-    } catch {
-      // The timer still runs.
+    // Open Chrome's own install box. Only Chrome can say the install is done:
+    // if the user closes the box, the button goes back to "Install for free".
+    const outcome = await installApp().catch(() => 'dismissed' as const);
+    if (outcome !== 'accepted') {
+      setPhase((current) => (current === 'installing' ? 'idle' : current));
     }
-    // Start the browser install box if it is offered, but the message below
-    // runs on its own 15-second clock whatever the box does.
-    void installApp().catch(() => {});
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      setPhase('done');
-    }, INSTALL_MS);
   };
 
   const installLabel =
@@ -313,7 +297,7 @@ export default function Install() {
           <img
             src="/logo-loading.png"
             alt="TuitionBook — for smart teachers"
-            className="h-14 w-auto shrink-0 select-none sm:h-16 lg:h-[68px]"
+            className="h-16 w-auto shrink-0 select-none sm:h-20 lg:h-24"
             draggable={false}
           />
 
@@ -360,9 +344,9 @@ export default function Install() {
               onClick={() => setMenuOpen((open) => !open)}
               aria-label="Menu"
               aria-expanded={menuOpen}
-              className="tap grid size-9 place-items-center rounded-full border border-line bg-white/80 text-ink shadow-[0_3px_8px_-5px_rgba(9,61,45,0.35)] sm:size-10"
+              className="tap grid size-11 place-items-center rounded-full border border-line bg-white/80 text-ink shadow-[0_3px_8px_-5px_rgba(9,61,45,0.35)] sm:size-12"
             >
-              {menuOpen ? <X className="size-[18px]" aria-hidden /> : <Menu className="size-[18px]" aria-hidden />}
+              {menuOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
             </button>
           </div>
 
@@ -392,16 +376,30 @@ export default function Install() {
         </header>
 
         {/* Hero */}
-        <section className="pt-10 sm:pt-14 lg:pt-16">
+        <section className="pt-5 sm:pt-7 lg:pt-8">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-            {/* Left: headline, install button, trust */}
-            <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-              <h1 className="hero-in font-display text-[clamp(36px,10vw,52px)] font-bold leading-[1.08] tracking-[-0.035em] text-ink lg:text-[clamp(46px,4.6vw,62px)]">
+            {/* On phone this text comes first; on PC it sits on the right */}
+            <div className="flex flex-col items-center text-center lg:order-2 lg:items-start lg:text-left">
+              <h1
+                className={clsx(
+                  'hero-in font-display font-bold tracking-[-0.035em] text-ink',
+                  lang === 'bn'
+                    ? 'text-[30px] leading-[1.18] sm:text-[38px] lg:text-[44px]'
+                    : 'text-[clamp(36px,10vw,52px)] leading-[1.08] lg:text-[clamp(46px,4.6vw,62px)]',
+                )}
+              >
                 {copy.titleTop}
                 <br />
-                {copy.titleMid}
+                <span className={clsx('inline-block', lang === 'bn' && 'translate-x-[0.85em]')}>
+                  {copy.titleMid}
+                </span>
                 <br />
-                <span className="relative inline-block text-accent">
+                <span
+                  className={clsx(
+                    'relative inline-block text-accent',
+                    lang === 'bn' && 'translate-x-[1.7em]',
+                  )}
+                >
                   {copy.titleEnd}
                   <svg
                     className="absolute -bottom-3 left-1/2 h-3 w-[108%] -translate-x-1/2 text-brand"
@@ -465,8 +463,8 @@ export default function Install() {
               </div>
             </div>
 
-            {/* Right: dashboard picture inside the phone frame, with a shadow around it */}
-            <div className="hero-in w-full" style={{ animationDelay: '0.18s' }}>
+            {/* Dashboard picture: at the bottom on phone, on the left side on PC */}
+            <div className="hero-in w-full lg:order-1" style={{ animationDelay: '0.18s' }}>
               <PhoneDashboard />
             </div>
           </div>

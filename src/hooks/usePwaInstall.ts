@@ -150,28 +150,55 @@ function boot() {
 
 boot();
 
-export async function installApp() {
-  if (!deferred) return;
+export type InstallOutcome = 'accepted' | 'dismissed' | 'unavailable';
+
+let poll: number | null = null;
+
+/**
+ * While Chrome installs the app, ask the browser again and again if the app is
+ * on the device. This is the real browser answer, not a timer.
+ */
+function watchInstall() {
+  if (poll !== null) window.clearInterval(poll);
+  let tries = 0;
+  poll = window.setInterval(() => {
+    tries += 1;
+    void refreshInstallState();
+    if (state.installed || tries >= 80) {
+      if (poll !== null) window.clearInterval(poll);
+      poll = null;
+      set({ installing: false });
+    }
+  }, 1500);
+}
+
+/**
+ * Open Chrome's own install box and report what the user chose. A real finish
+ * comes only from Chrome: the `appinstalled` event or the browser's answer to
+ * `getInstalledRelatedApps()`. Nothing here marks the app as installed.
+ */
+export async function installApp(): Promise<InstallOutcome> {
+  const promptEvent = deferred;
+  if (!promptEvent) return 'unavailable';
+  deferred = null;
   set({ installing: true });
+  let outcome: InstallOutcome = 'dismissed';
   try {
-    deferred.prompt();
-    await deferred.userChoice;
+    promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    if (choice && choice.outcome === 'accepted') outcome = 'accepted';
   } catch {
-    // The user dismissed the prompt or the browser refused: nothing to do.
-  } finally {
-    deferred = null;
-    set({ canInstall: false });
-    // The prompt may have installed the app without the `appinstalled` event.
+    // The prompt is gone or Chrome refused it.
+  }
+  set({ canInstall: false, installing: false });
+  if (outcome === 'accepted') {
+    // The finish is real: Chrome fires `appinstalled` or answers the query.
+    watchInstall();
+  } else {
+    // Dismissed: ask Chrome again so the button matches the real state.
     void refreshInstallState();
   }
-  // Fall back: if no `appinstalled` signal arrives, show "Installing…" for
-  // 10 seconds, then mark the app as installed.
-  window.setTimeout(() => {
-    if (state.installing) {
-      writeFlag();
-      set({ installed: true, installing: false });
-    }
-  }, 10000);
+  return outcome;
 }
 
 export function usePwaInstall() {
