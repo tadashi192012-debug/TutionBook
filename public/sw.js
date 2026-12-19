@@ -1,5 +1,5 @@
 /* TuitionBook service worker: offline-first app shell. */
-const CACHE_NAME = 'tuitionbook-v29';
+const CACHE_NAME = 'tuitionbook-v30';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -9,10 +9,10 @@ const APP_SHELL = [
   '/icon-maskable-192.png?v=8',
   '/icon-maskable-512.png?v=8',
   '/favicon.png?v=8',
-  '/logo-loading.png',
-  '/logo-topbar.png',
-  '/landing/hero-wide.png',
-  '/landing/hero-portrait.png',
+  '/logo-loading.webp',
+  '/logo-topbar.webp',
+  '/landing/hero-wide.webp',
+  '/landing/hero-portrait.webp',
 ];
 
 self.addEventListener('install', (event) => {

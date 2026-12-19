@@ -106,11 +106,11 @@ const COPY = {
 
 /** Real photos of Bangladeshi people (Pexels, free licence). */
 const PEOPLE = [
-  { src: '/landing/people/teacher-1.jpg', alt: 'Bangladeshi teacher' },
-  { src: '/landing/people/teacher-2.jpg', alt: 'Bangladeshi teacher' },
-  { src: '/landing/people/teacher-3.jpg', alt: 'Bangladeshi teacher' },
-  { src: '/landing/people/teacher-4.jpg', alt: 'Bangladeshi teacher' },
-  { src: '/landing/people/teacher-5.jpg', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-1.webp', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-2.webp', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-3.webp', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-4.webp', alt: 'Bangladeshi teacher' },
+  { src: '/landing/people/teacher-5.webp', alt: 'Bangladeshi teacher' },
 ];
 
 type Phase = 'idle' | 'installing' | 'done';
@@ -139,8 +139,13 @@ function PhoneDashboard() {
       {/* Phone frame, same shape as before, now with shadows all around */}
       <div className="relative -rotate-[1.5deg] overflow-hidden rounded-[38px] border-[6px] border-[#0b3a2b] bg-[#f7fbfa] shadow-[0_0_0_1px_rgba(9,61,45,0.08),0_2px_6px_rgba(0,0,0,0.12),0_14px_30px_-16px_rgba(9,61,45,0.4),0_42px_80px_-26px_rgba(8,60,45,0.55),0_24px_44px_-18px_rgba(16,191,160,0.35)]">
         <img
-          src="/landing/dashboard-screen.jpg"
+          src="/landing/dashboard-screen.webp"
           alt="TuitionBook dashboard"
+          width={720}
+          height={1455}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
           draggable={false}
           className="block h-auto w-full select-none"
         />
@@ -303,8 +308,12 @@ export default function Install() {
         <header className="relative z-40 -mx-3.5 flex items-center justify-between gap-3 sm:mx-0">
           {/* The real logo with its "for smart teachers" line, larger now */}
           <img
-            src="/logo-loading.png"
+            src="/logo-loading.webp"
             alt="TuitionBook — for smart teachers"
+            width={640}
+            height={220}
+            loading="eager"
+            decoding="async"
             className="h-16 w-auto shrink-0 select-none sm:h-20 lg:h-24"
             draggable={false}
           />
@@ -465,7 +474,10 @@ export default function Install() {
                       key={person.src}
                       src={person.src}
                       alt={person.alt}
+                      width={96}
+                      height={96}
                       loading="lazy"
+                      decoding="async"
                       className="size-10 rounded-full border-2 border-white object-cover shadow-[0_6px_14px_-8px_rgba(8,60,45,0.6)] sm:size-11"
                     />
                   ))}

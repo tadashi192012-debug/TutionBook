@@ -115,8 +115,13 @@ export function Splash() {
     <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#f3fbf7] px-6">
       <div className="splash-rise flex flex-col items-center text-center">
         <img
-          src="/logo-loading.png"
+          src="/logo-loading.webp"
           alt="TuitionBook"
+          width={640}
+          height={220}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
           className="h-auto w-[min(82vw,320px)]"
         />
       </div>
@@ -140,10 +145,15 @@ function HeroStage({ onStart }: { onStart: () => void }) {
   return (
     <div className="fixed inset-0 z-[60] overflow-hidden bg-[#d9f6ec]">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcSet="/landing/hero-wide.png" />
+        <source media="(min-aspect-ratio: 1/1)" srcSet="/landing/hero-wide.webp" />
         <img
-          src="/landing/hero-portrait.png"
+          src="/landing/hero-portrait.webp"
           alt=""
+          width={419}
+          height={1024}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
           draggable={false}
           className="hero-img fade-in absolute inset-0 size-full select-none object-cover"
         />

@@ -110,7 +110,7 @@ export function Topbar({
             </button>
           </div>
           <img
-            src="/logo-topbar.png"
+            src="/logo-topbar.webp"
             alt="TuitionBook"
             className={clsx(
               'absolute right-0 h-8 w-auto max-w-[186px] shrink-0 object-contain transition-opacity duration-[320ms] ease-out sm:h-9 sm:max-w-[210px]',

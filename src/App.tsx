@@ -9,21 +9,21 @@ import { ensureGradeClasses, ensureInvoicesForMonth } from './lib/repo';
 import { ensureExamDefaults } from './lib/examRepo';
 import { useSetupOpen } from './lib/setupMode';
 import { currentMonth } from './lib/date';
-import Dashboard from './pages/Dashboard';
-import Fees from './pages/Fees';
-import Classes from './pages/Classes';
-import Reports from './pages/Reports';
-import ImportExport from './pages/ImportExport';
-import ClassFees from './pages/ClassFees';
-import StudentSheets from './pages/StudentSheets';
-import Exams from './pages/Exams';
-import ExamFolder from './pages/ExamFolder';
-import ExamForm from './pages/ExamForm';
-import ExamMarks from './pages/ExamMarks';
-import ExamResults from './pages/ExamResults';
-import TuitionProfile from './pages/TuitionProfile';
-import SettingsPage from './pages/Settings';
-import Install from './pages/Install';
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Fees = lazy(() => import('./pages/Fees'));
+const Classes = lazy(() => import('./pages/Classes'));
+const Reports = lazy(() => import('./pages/Reports'));
+const ImportExport = lazy(() => import('./pages/ImportExport'));
+const ClassFees = lazy(() => import('./pages/ClassFees'));
+const StudentSheets = lazy(() => import('./pages/StudentSheets'));
+const Exams = lazy(() => import('./pages/Exams'));
+const ExamFolder = lazy(() => import('./pages/ExamFolder'));
+const ExamForm = lazy(() => import('./pages/ExamForm'));
+const ExamMarks = lazy(() => import('./pages/ExamMarks'));
+const ExamResults = lazy(() => import('./pages/ExamResults'));
+const TuitionProfile = lazy(() => import('./pages/TuitionProfile'));
+const SettingsPage = lazy(() => import('./pages/Settings'));
+const Install = lazy(() => import('./pages/Install'));
 import Entry, { Splash, SPLASH_MS } from './components/entry/Entry';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { resolveSession } from './lib/session';
@@ -160,6 +160,7 @@ function AppShell() {
         )}
         <main className="mx-auto w-full max-w-[1180px] px-3 pb-12 pt-3 sm:px-5 sm:pt-4 md:px-8 print:max-w-none print:p-0">
           <div key={location.pathname} className="page-in">
+            <Suspense fallback={<PageSkeleton />}>
             <Routes>
               <Route path="/app" element={<Dashboard />} />
               <Route
@@ -187,6 +188,7 @@ function AppShell() {
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/app" replace />} />
             </Routes>
+            </Suspense>
           </div>
         </main>
       </div>
@@ -230,12 +232,17 @@ function BrowserGate() {
 
   if (!splashDone || !checkDone) return <Splash />;
   if (known) return <Navigate to="/app" replace />;
-  return <Install />;
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+      <Install />
+    </Suspense>
+  );
 }
 
 export default function App() {
   return (
     <ErrorBoundary>
+      <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <Routes>
         {/* Browser visitors see the install landing page; the PWA opens the app. */}
         <Route path="/" element={<RootGate />} />
@@ -247,6 +254,7 @@ export default function App() {
         <Route path="/download" element={<Install />} />
         <Route path="*" element={<RootRoutes />} />
       </Routes>
+      </Suspense>
     </ErrorBoundary>
   );
 }

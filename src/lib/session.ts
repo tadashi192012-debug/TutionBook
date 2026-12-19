@@ -8,18 +8,27 @@ import { hasAccount } from './account';
  */
 const CHECK_MS = 2200;
 
+let cachedSession: Promise<boolean> | null = null;
+
 /**
  * True when the teacher is already known on this device: either Firebase still
  * holds a session, or setup was finished here before and the local note is
  * still there. Records never depend on this answer — they stay in IndexedDB.
  */
 export function resolveSession(): Promise<boolean> {
+  if (cachedSession) return cachedSession;
   // A finished setup is enough on its own; no need to wait for the network.
-  if (hasAccount()) return Promise.resolve(true);
+  if (hasAccount()) {
+    cachedSession = Promise.resolve(true);
+    return cachedSession;
+  }
   const instance = auth;
-  if (!instance) return Promise.resolve(false);
+  if (!instance) {
+    cachedSession = Promise.resolve(false);
+    return cachedSession;
+  }
 
-  return new Promise((resolve) => {
+  cachedSession = new Promise((resolve) => {
     let settled = false;
     let unsubscribe: (() => void) | null = null;
 
@@ -43,4 +52,5 @@ export function resolveSession(): Promise<boolean> {
       finish(false);
     }
   });
+  return cachedSession;
 }
