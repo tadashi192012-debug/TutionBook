@@ -135,7 +135,7 @@ function readLang(): Lang {
  */
 function PhoneDashboard() {
   return (
-    <div className="relative mx-auto w-full max-w-[300px]">
+    <div className="relative mx-auto w-full max-w-[300px] lg:max-w-[340px]">
       {/* Soft glow behind the phone */}
       <span
         className="pointer-events-none absolute -inset-x-6 -bottom-8 top-6 rounded-[64px] bg-[radial-gradient(closest-side,rgba(16,191,160,0.34),transparent)] blur-2xl"
@@ -306,14 +306,14 @@ export default function Install() {
         shown ? 'opacity-100' : 'opacity-0',
       )}
     >
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 pb-0 pt-4 sm:px-7 sm:pt-6">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 pb-0 pt-4 sm:px-7 sm:pt-6 lg:max-w-[1160px] lg:px-8">
         {/* Top bar: logo, language switch, menu */}
-        <header className="glass-strong sheen sticky top-4 z-40 flex h-[72px] items-center justify-between gap-3 rounded-full border px-4 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_1px_rgba(9,61,45,0.05),0_1px_3px_rgba(0,0,0,0.1),0_6px_16px_-8px_rgba(0,0,0,0.2)] sm:h-[84px] sm:px-5">
+        <header className="relative z-40 -mx-3.5 flex items-center justify-between gap-3 sm:mx-0">
           {/* The real logo with its "for smart teachers" line, larger now */}
           <img
             src="/logo-loading.png"
             alt="TuitionBook — for smart teachers"
-            className="h-14 w-auto shrink-0 select-none sm:h-16"
+            className="h-14 w-auto shrink-0 select-none sm:h-16 lg:h-[68px]"
             draggable={false}
           />
 
@@ -392,124 +392,131 @@ export default function Install() {
         </header>
 
         {/* Hero */}
-        <section className="flex flex-col items-center pt-10 text-center sm:pt-14">
-          <h1 className="hero-in font-display text-[clamp(36px,10vw,52px)] font-bold leading-[1.08] tracking-[-0.035em] text-ink">
-            {copy.titleTop}
-            <br />
-            {copy.titleMid}
-            <br />
-            <span className="relative inline-block text-accent">
-              {copy.titleEnd}
-              <svg
-                className="absolute -bottom-3 left-1/2 h-3 w-[108%] -translate-x-1/2 text-brand"
-                viewBox="0 0 220 16"
-                fill="none"
-                preserveAspectRatio="none"
-                aria-hidden
+        <section className="pt-10 sm:pt-14 lg:pt-16">
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
+            {/* Left: headline, install button, trust */}
+            <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+              <h1 className="hero-in font-display text-[clamp(36px,10vw,52px)] font-bold leading-[1.08] tracking-[-0.035em] text-ink lg:text-[clamp(46px,4.6vw,62px)]">
+                {copy.titleTop}
+                <br />
+                {copy.titleMid}
+                <br />
+                <span className="relative inline-block text-accent">
+                  {copy.titleEnd}
+                  <svg
+                    className="absolute -bottom-3 left-1/2 h-3 w-[108%] -translate-x-1/2 text-brand"
+                    viewBox="0 0 220 16"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    aria-hidden
+                  >
+                    <path
+                      d="M3 11C45 4 120 2 217 7"
+                      stroke="currentColor"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+              </h1>
+
+              <p
+                className="hero-in mt-7 max-w-[32ch] text-[15.5px] font-medium leading-relaxed text-ink-soft sm:text-[16.5px] lg:text-[18px]"
+                style={{ animationDelay: '0.06s' }}
               >
-                <path
-                  d="M3 11C45 4 120 2 217 7"
-                  stroke="currentColor"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-          </h1>
+                {copy.sub}
+              </p>
 
-          <p
-            className="hero-in mt-7 max-w-[32ch] text-[15.5px] font-medium leading-relaxed text-ink-soft sm:text-[16.5px]"
-            style={{ animationDelay: '0.06s' }}
-          >
-            {copy.sub}
-          </p>
-
-          {/* Big install button, with "Use in browser" right after it */}
-          <div className="hero-in mt-7 w-full" style={{ animationDelay: '0.1s' }}>
-            <InstallButton label={installLabel} phase={phase} onClick={handleInstall} />
-            <div className="mt-4 flex justify-center">
-              <button
-                type="button"
-                onClick={openBrowser}
-                className="tap inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-soft underline decoration-brand decoration-2 underline-offset-4 transition-colors hover:text-accent"
-              >
-                <Globe className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
-                {copy.useBrowser}
-              </button>
-            </div>
-          </div>
-
-          {/* Real people, real impact */}
-          <div
-            className="hero-in mt-8 flex items-center justify-center gap-3.5"
-            style={{ animationDelay: '0.14s' }}
-          >
-            <div className="flex -space-x-2.5">
-              {PEOPLE.map((person) => (
-                <img
-                  key={person.src}
-                  src={person.src}
-                  alt={person.alt}
-                  loading="lazy"
-                  className="size-10 rounded-full border-2 border-white object-cover shadow-[0_6px_14px_-8px_rgba(8,60,45,0.6)] sm:size-11"
-                />
-              ))}
-            </div>
-            <div className="text-left leading-tight">
-              <p className="text-[12.5px] font-medium text-muted">{copy.trustedA}</p>
-              <p className="text-[15px] font-bold text-ink">{copy.trustedB}</p>
-            </div>
-          </div>
-
-          {/* Dashboard picture inside the phone frame, with a shadow around it */}
-          <div className="hero-in mt-10 w-full" style={{ animationDelay: '0.18s' }}>
-            <PhoneDashboard />
-          </div>
-
-          {/* Why chip */}
-          <span className="hero-in mt-12 inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-soft px-3.5 py-1.5 text-[12px] font-semibold text-accent">
-            <Sparkles className="size-3.5" aria-hidden />
-            {copy.why}
-          </span>
-
-          <h2 className="mt-3 font-display text-[clamp(26px,7vw,34px)] font-bold leading-[1.15] tracking-[-0.03em] text-ink">
-            {copy.everything[0]}
-            <br />
-            <span className="text-accent">{copy.everything[1]}</span>
-          </h2>
-
-          {/* Feature cards */}
-          <div className="mt-6 grid w-full grid-cols-1 gap-3 text-left sm:grid-cols-2">
-            {copy.features.map((feature) => {
-              const Icon = feature.icon as LucideIcon;
-              return (
-                <div
-                  key={feature.title}
-                  className="glass lift flex items-start gap-3.5 rounded-2xl border p-4 card-shadow hover:border-brand/30"
-                >
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full border border-brand/25 bg-brand-soft text-accent">
-                    <Icon className="size-5" strokeWidth={2.2} aria-hidden />
-                  </span>
-                  <div>
-                    <p className="text-[15px] font-bold leading-tight text-ink">{feature.title}</p>
-                    <p className="mt-1 text-[13px] leading-snug text-muted">{feature.text}</p>
-                  </div>
+              {/* Big install button, with "Use in browser" right after it */}
+              <div className="hero-in mt-7 w-full max-w-[380px]" style={{ animationDelay: '0.1s' }}>
+                <InstallButton label={installLabel} phase={phase} onClick={handleInstall} />
+                <div className="mt-4 flex justify-center lg:justify-start">
+                  <button
+                    type="button"
+                    onClick={openBrowser}
+                    className="tap inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-soft underline decoration-brand decoration-2 underline-offset-4 transition-colors hover:text-accent"
+                  >
+                    <Globe className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+                    {copy.useBrowser}
+                  </button>
                 </div>
-              );
-            })}
+              </div>
+
+              {/* Real people, real impact */}
+              <div
+                className="hero-in mt-8 flex items-center justify-center gap-3.5 lg:justify-start"
+                style={{ animationDelay: '0.14s' }}
+              >
+                <div className="flex -space-x-2.5">
+                  {PEOPLE.map((person) => (
+                    <img
+                      key={person.src}
+                      src={person.src}
+                      alt={person.alt}
+                      loading="lazy"
+                      className="size-10 rounded-full border-2 border-white object-cover shadow-[0_6px_14px_-8px_rgba(8,60,45,0.6)] sm:size-11"
+                    />
+                  ))}
+                </div>
+                <div className="text-left leading-tight">
+                  <p className="text-[12.5px] font-medium text-muted">{copy.trustedA}</p>
+                  <p className="text-[15px] font-bold text-ink">{copy.trustedB}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: dashboard picture inside the phone frame, with a shadow around it */}
+            <div className="hero-in w-full" style={{ animationDelay: '0.18s' }}>
+              <PhoneDashboard />
+            </div>
+          </div>
+
+          {/* Why chip and features */}
+          <div className="mt-14 flex flex-col items-center lg:mt-20">
+            <span className="hero-in inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-soft px-3.5 py-1.5 text-[12px] font-semibold text-accent">
+              <Sparkles className="size-3.5" aria-hidden />
+              {copy.why}
+            </span>
+
+            <h2 className="mt-3 text-center font-display text-[clamp(26px,7vw,34px)] font-bold leading-[1.15] tracking-[-0.03em] text-ink lg:text-[38px]">
+              {copy.everything[0]}
+              <br />
+              <span className="text-accent">{copy.everything[1]}</span>
+            </h2>
+
+            {/* Feature cards */}
+            <div className="mt-6 grid w-full grid-cols-1 gap-3 text-left sm:grid-cols-2 lg:mt-8 lg:grid-cols-4 lg:gap-4">
+              {copy.features.map((feature) => {
+                const Icon = feature.icon as LucideIcon;
+                return (
+                  <div
+                    key={feature.title}
+                    className="glass lift flex items-start gap-3.5 rounded-2xl border p-4 card-shadow hover:border-brand/30 lg:p-5"
+                  >
+                    <span className="grid size-12 shrink-0 place-items-center rounded-full border border-brand/25 bg-brand-soft text-accent">
+                      <Icon className="size-5" strokeWidth={2.2} aria-hidden />
+                    </span>
+                    <div>
+                      <p className="text-[15px] font-bold leading-tight text-ink">{feature.title}</p>
+                      <p className="mt-1 text-[13px] leading-snug text-muted">{feature.text}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           {/* Bottom banner */}
-          <div className="glass-strong sheen relative mt-9 w-full overflow-hidden rounded-[28px] border px-5 pb-7 pt-7 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_1px_rgba(9,61,45,0.05),0_1px_3px_rgba(0,0,0,0.1),0_6px_16px_-8px_rgba(0,0,0,0.2)] sm:px-7">
+          <div className="glass-strong sheen relative mt-10 w-full overflow-hidden rounded-[28px] border px-5 pb-7 pt-7 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_1px_rgba(9,61,45,0.05),0_1px_3px_rgba(0,0,0,0.1),0_6px_16px_-8px_rgba(0,0,0,0.2)] sm:px-7 lg:mt-14 lg:px-10 lg:py-9">
             <span
               className="pointer-events-none absolute -top-24 left-1/2 size-[300px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(16,191,160,0.22),transparent_70%)]"
               aria-hidden
             />
             <div className="relative z-10 flex flex-col items-center">
-              <p className="max-w-[280px] text-center font-display text-[19px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[21px]">
+              <p className="max-w-[280px] text-center font-display text-[19px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[21px] lg:max-w-none lg:text-[24px]">
                 {copy.bannerTitle}
               </p>
-              <p className="mt-1.5 text-center text-[13px] font-medium text-muted">{copy.bannerSub}</p>
+              <p className="mt-1.5 text-center text-[13px] font-medium text-muted lg:text-[14px]">{copy.bannerSub}</p>
               <div className="mt-5 flex w-full justify-center">
                 <InstallButton
                   label={installLabel}
