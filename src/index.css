@@ -929,3 +929,83 @@
     transform: translate3d(0, 0, 0);
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * Landing install button — the seafoam fill carries the same all-round
+ * shadow as the month box in the top bar, plus a slow sheen and a
+ * breathing brand glow so the main action reads as alive.
+ * ------------------------------------------------------------------ */
+.btn-alive {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 240ms ease;
+}
+
+.btn-alive:hover {
+  transform: translateY(-2px);
+  filter: saturate(1.06) brightness(1.03);
+}
+
+.btn-alive:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn-alive::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 32%,
+    rgb(255 255 255 / 0.5) 48%,
+    rgb(255 255 255 / 0.16) 56%,
+    transparent 68%
+  );
+  transform: translateX(-130%);
+  animation: btn-sheen 4.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes btn-sheen {
+  0% {
+    transform: translateX(-130%);
+  }
+  55%,
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+.btn-glow {
+  animation: btn-glow 3.4s ease-in-out infinite;
+}
+
+@keyframes btn-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-alive {
+    transition: none;
+  }
+  .btn-alive:hover,
+  .btn-alive:active {
+    transform: none;
+  }
+  .btn-alive::before {
+    display: none;
+  }
+  .btn-glow {
+    animation: none;
+    opacity: 0.7;
+  }
+}

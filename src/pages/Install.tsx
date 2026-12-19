@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownToLine,
   BarChart3,
   CalendarCheck,
-  CalendarDays,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Globe,
   Menu,
-  Search,
   Sparkles,
   Users,
   Wallet,
@@ -18,7 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { installApp } from '../hooks/usePwaInstall';
+import { installApp, usePwaInstall } from '../hooks/usePwaInstall';
 
 /** The install flow always shows "Installing…" for this long. */
 const INSTALL_MS = 15000;
@@ -28,6 +24,10 @@ const FADE_MS = 280;
 
 /** Keeps the landing page on screen while the 15-second install message runs. */
 export const INSTALL_FLOW_KEY = 'tb:install-flow';
+
+/** The app's all-round shadow: the same one the month box in the top bar wears. */
+const EDGE_SHADOW =
+  'shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_0_0_1px_rgba(9,61,45,0.06),0_1px_3px_rgba(0,0,0,0.1),0_6px_16px_-8px_rgba(0,0,0,0.2),0_0_12px_-4px_rgba(0,0,0,0.1),0_14px_28px_-14px_rgba(16,191,160,0.7)]';
 
 type Lang = 'en' | 'bn';
 
@@ -119,29 +119,6 @@ const PEOPLE = [
   { src: '/landing/people/p34136481.jpg', alt: 'Teacher' },
 ];
 
-/** Students inside the phone dashboard: 13 students, some paid, some unpaid. */
-const STUDENTS: { name: string; cls: string; fee: number; paid: boolean }[] = [
-  { name: 'Rakib Hasan', cls: 'Class 10', fee: 1000, paid: true },
-  { name: 'Sadia Islam', cls: 'Class 9', fee: 800, paid: false },
-  { name: 'Alim Uddin', cls: 'Class 8', fee: 700, paid: true },
-  { name: 'Karim Sheikh', cls: 'Class 8', fee: 700, paid: false },
-  { name: 'Lupa Akter', cls: 'Class 11', fee: 1200, paid: true },
-  { name: 'Akram Hossain', cls: 'Class 5', fee: 600, paid: false },
-  { name: 'Nusrat Jahan', cls: 'Class 9', fee: 800, paid: true },
-  { name: 'Tanvir Ahmed', cls: 'Class 10', fee: 1000, paid: true },
-  { name: 'Mim Akter', cls: 'Class 7', fee: 600, paid: false },
-  { name: 'Hasan Mahmud', cls: 'Class 10', fee: 1000, paid: true },
-  { name: 'Rafiq Islam', cls: 'Class 12', fee: 1500, paid: true },
-  { name: 'Jannat Ara', cls: 'Class 6', fee: 500, paid: false },
-  { name: 'Shafin Khan', cls: 'Class 11', fee: 1200, paid: true },
-];
-
-const PAID_COUNT = STUDENTS.filter((s) => s.paid).length;
-const UNPAID_COUNT = STUDENTS.length - PAID_COUNT;
-const PAID_PCT = Math.round((PAID_COUNT / STUDENTS.length) * 100);
-const DUE_TOTAL = STUDENTS.filter((s) => !s.paid).reduce((sum, s) => sum + s.fee, 0);
-const taka = (n: number) => `৳${n.toLocaleString('en-US')}`;
-
 type Phase = 'idle' | 'installing' | 'done';
 
 function readLang(): Lang {
@@ -152,164 +129,102 @@ function readLang(): Lang {
   }
 }
 
-/** Small coloured stat card inside the phone dashboard. */
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-[#e4efeb] bg-white px-1 py-2 text-center shadow-[0_6px_12px_-10px_rgba(8,60,45,0.4)]">
-      <p className="text-[6px] font-bold uppercase tracking-[0.08em] text-[#6f847d]">{label}</p>
-      <p className="mt-0.5 text-[11px] font-extrabold leading-none text-[#0b2b22]">{value}</p>
-    </div>
-  );
-}
-
 /**
- * Our own mobile dashboard, drawn as a phone in HTML so the text stays sharp.
- * It copies the real TuitionBook home screen: month switch, paid gauge, stat
- * cards, search, filter chips and the full student list with paid / unpaid marks.
+ * The dashboard picture on the landing page: the real app screen inside the
+ * same rounded phone frame, with a soft glow and shadows around it.
  */
 function PhoneDashboard() {
-  const arc = 235.6; // half of a circle with radius 75
   return (
-    <div className="relative mx-auto w-full max-w-[320px]">
+    <div className="relative mx-auto w-full max-w-[300px]">
       {/* Soft glow behind the phone */}
       <span
-        className="pointer-events-none absolute -inset-x-8 -bottom-6 top-12 rounded-[60px] bg-[radial-gradient(closest-side,rgba(16,191,160,0.45),transparent)] blur-2xl"
+        className="pointer-events-none absolute -inset-x-6 -bottom-8 top-6 rounded-[64px] bg-[radial-gradient(closest-side,rgba(16,191,160,0.34),transparent)] blur-2xl"
         aria-hidden
       />
 
-      {/* Phone frame with a strong shadow all around */}
-      <div className="relative overflow-hidden rounded-[38px] border-[6px] border-[#0b2b22] bg-[#eef9f5] shadow-[0_42px_80px_-26px_rgba(8,60,45,0.62),0_22px_40px_-20px_rgba(8,60,45,0.5),0_0_0_1px_rgba(8,60,45,0.08)]">
-        {/* White top bar: menu and month switch */}
-        <div className="flex items-center justify-between border-b border-[#e3efeb] bg-white px-3 py-2.5">
-          <Menu className="size-4 text-[#0b2b22]" strokeWidth={2.4} aria-hidden />
-          <span className="flex items-center gap-2 rounded-full border border-[#dcebe6] bg-white px-1.5 py-1 text-[8.5px] font-bold text-[#0b2b22] shadow-[0_4px_10px_-8px_rgba(8,60,45,0.5)]">
-            <span className="grid size-4 place-items-center rounded-full border border-[#e4efeb]">
-              <ChevronLeft className="size-2.5" strokeWidth={3} aria-hidden />
-            </span>
-            December
-            <span className="grid size-4 place-items-center rounded-full border border-[#e4efeb]">
-              <ChevronRight className="size-2.5" strokeWidth={3} aria-hidden />
-            </span>
-          </span>
-        </div>
-
-        <div className="bg-[linear-gradient(180deg,#d6f3e9_0%,#eef9f5_38%,#f6fcfa_100%)] px-2.5 pb-3 pt-3">
-          {/* Paid gauge */}
-          <div className="relative mx-auto w-[196px] text-center">
-            <svg viewBox="0 0 200 112" className="w-full" aria-hidden>
-              <path
-                d="M 25 96 A 75 75 0 0 1 175 96"
-                fill="none"
-                stroke="#d7ebe4"
-                strokeWidth="16"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 25 96 A 75 75 0 0 1 175 96"
-                fill="none"
-                stroke="#10bfa0"
-                strokeWidth="16"
-                strokeLinecap="round"
-                strokeDasharray={`${(PAID_PCT / 100) * arc} ${arc}`}
-              />
-            </svg>
-            <div className="absolute inset-x-0 top-[42px]">
-              <p className="text-[26px] font-extrabold leading-none tracking-[-0.03em] text-[#0b2b22]">
-                {PAID_PCT}%
-              </p>
-              <p className="mt-1 text-[8px] font-bold tracking-[0.08em] text-[#6f847d]">
-                {100 - PAID_PCT}% <span className="uppercase">Unpaid</span>
-              </p>
-            </div>
-          </div>
-
-          {/* Stat row */}
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-            <StatCard label="Students" value={String(STUDENTS.length)} />
-            <StatCard label="Paid" value={String(PAID_COUNT)} />
-            <StatCard label="Due" value={taka(DUE_TOTAL)} />
-          </div>
-
-          {/* Search bar and filters */}
-          <div className="mt-3 flex items-center gap-1.5 rounded-full border border-[#e4efeb] bg-white px-2.5 py-1.5 shadow-[0_6px_14px_-10px_rgba(8,60,45,0.45)]">
-            <Search className="size-3 shrink-0 text-[#10bfa0]" strokeWidth={2.6} aria-hidden />
-            <span className="min-w-0 flex-1 truncate text-[8.5px] font-medium text-[#7d918a]">
-              Search name
-            </span>
-            <span className="rounded-full border border-[#bfe9dc] px-1.5 py-0.5 text-[7px] font-bold text-[#0e9f92]">
-              Class: All
-            </span>
-            <span className="rounded-full border border-[#bfe9dc] px-1.5 py-0.5 text-[7px] font-bold text-[#0e9f92]">
-              Batch: All
-            </span>
-          </div>
-
-          {/* Students heading and chips */}
-          <div className="mt-3 flex items-center justify-between gap-1">
-            <p className="text-[11.5px] font-extrabold tracking-[-0.01em] text-[#0b2b22]">Students</p>
-            <div className="flex items-center gap-1">
-              <span className="rounded-full border border-[#e4efeb] bg-white px-1.5 py-0.5 text-[7px] font-bold text-[#e05348]">
-                Unpaid {UNPAID_COUNT}
-              </span>
-              <span className="rounded-full border border-[#e4efeb] bg-white px-1.5 py-0.5 text-[7px] font-bold text-[#0e9f92]">
-                Paid {PAID_COUNT}
-              </span>
-              <span className="flex items-center gap-0.5 rounded-full border border-[#e4efeb] bg-white px-1.5 py-0.5 text-[7px] font-bold text-[#0b2b22]">
-                <CalendarDays className="size-2.5 text-[#10bfa0]" aria-hidden />
-                December
-              </span>
-            </div>
-          </div>
-
-          {/* Full student list */}
-          <div className="mt-2 space-y-1.5">
-            {STUDENTS.map((student) => (
-              <div
-                key={student.name}
-                className="flex items-center gap-1.5 rounded-xl border border-[#e4efeb] bg-white py-1.5 pl-2.5 pr-1.5 shadow-[0_6px_14px_-12px_rgba(8,60,45,0.55)]"
-              >
-                <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <span className="truncate text-[9.5px] font-bold text-[#0b2b22]">{student.name}</span>
-                  <span className="grid size-3.5 shrink-0 place-items-center rounded-full border border-[#dcebe6] text-[#6f847d]">
-                    <ChevronRight className="size-2" strokeWidth={3} aria-hidden />
-                  </span>
-                </span>
-                <span className="w-[52px] shrink-0 truncate border-l border-[#edf4f1] pl-1.5 text-[8px] font-semibold text-[#42564f]">
-                  {student.cls}
-                </span>
-                {student.paid ? (
-                  <span className="flex w-[66px] shrink-0 items-center justify-center gap-1 rounded-lg border border-[#9be0cb] bg-[#e4f8f1] px-1 py-1 text-[8px] font-bold text-[#0e9f92]">
-                    <span className="grid size-3 place-items-center rounded-[4px] bg-[#10bfa0] text-white">
-                      <Check className="size-2" strokeWidth={4} aria-hidden />
-                    </span>
-                    Paid
-                  </span>
-                ) : (
-                  <span className="flex w-[66px] shrink-0 items-center justify-center gap-1 rounded-lg border border-[#f3b9b2] bg-[#fdeceb] px-1 py-1 text-[8px] font-bold leading-none text-[#d9503f]">
-                    <span className="size-3 shrink-0 rounded-[4px] border-[1.5px] border-[#e9948a] bg-white" aria-hidden />
-                    <span className="flex flex-col items-start leading-tight">
-                      <span>Unpaid</span>
-                      <span className="text-[6.5px] font-semibold">{taka(student.fee)}</span>
-                    </span>
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Home bar */}
-          <span className="mx-auto mt-3 block h-1 w-16 rounded-full bg-[#0b2b22]/20" aria-hidden />
-        </div>
+      {/* Phone frame, same shape as before, now with shadows all around */}
+      <div className="relative -rotate-[1.5deg] overflow-hidden rounded-[38px] border-[6px] border-[#0b3a2b] bg-[#f7fbfa] shadow-[0_0_0_1px_rgba(9,61,45,0.08),0_2px_6px_rgba(0,0,0,0.12),0_14px_30px_-16px_rgba(9,61,45,0.4),0_42px_80px_-26px_rgba(8,60,45,0.55),0_24px_44px_-18px_rgba(16,191,160,0.35)]">
+        <img
+          src="/landing/dashboard-screen.jpg"
+          alt="TuitionBook dashboard"
+          draggable={false}
+          className="block h-auto w-full select-none"
+        />
       </div>
     </div>
   );
 }
 
+/**
+ * The install button, shared by the hero and the bottom banner. It wears the
+ * seafoam brand fill, the top bar's all-round shadow and a slow living glow.
+ * When the app is already on the device it shows the "done" label instead.
+ */
+function InstallButton({
+  label,
+  phase,
+  onClick,
+  className,
+}: {
+  label: string;
+  phase: Phase;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <span className={clsx('relative inline-flex w-full', className)}>
+      {phase === 'idle' ? (
+        <span
+          className="btn-glow pointer-events-none absolute -inset-1 rounded-full bg-[radial-gradient(closest-side,rgba(16,191,160,0.6),transparent)] blur-md"
+          aria-hidden
+        />
+      ) : null}
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={phase === 'installing'}
+        className={clsx(
+          'relative flex h-[60px] w-full items-center justify-center gap-2.5 rounded-full border px-6 text-[16px] font-bold tracking-[-0.01em] transition-colors duration-300',
+          phase === 'done'
+            ? 'border-success/35 bg-success-soft text-success shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_0_0_1px_rgba(9,61,45,0.05),0_1px_3px_rgba(0,0,0,0.08),0_6px_16px_-8px_rgba(0,0,0,0.16)]'
+            : clsx(
+                'btn-alive border-brand/35 bg-gradient-to-b from-[#16c8ac] to-[#10bfa0] text-[#04231b]',
+                'hover:from-[#1bd3b6] hover:to-[#12c9a8] disabled:opacity-95',
+                EDGE_SHADOW,
+              ),
+        )}
+      >
+        {phase === 'installing' ? (
+          <>
+            <span
+              className="size-5 shrink-0 animate-spin rounded-full border-2 border-[#04231b]/25 border-t-[#04231b]"
+              aria-hidden
+            />
+            {label}
+          </>
+        ) : phase === 'done' ? (
+          <>
+            <Check className="size-5 shrink-0" strokeWidth={3} aria-hidden />
+            {label}
+          </>
+        ) : (
+          <>
+            <ArrowDownToLine className="size-5 shrink-0" strokeWidth={2.6} aria-hidden />
+            {label}
+          </>
+        )}
+      </button>
+    </span>
+  );
+}
+
 export default function Install() {
   const navigate = useNavigate();
+  const { installed } = usePwaInstall();
   const [lang, setLang] = useState<Lang>(readLang);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [phase, setPhase] = useState<Phase>('idle');
+  // Already on the device: the button says so from the first paint.
+  const [phase, setPhase] = useState<Phase>(installed ? 'done' : 'idle');
   const [shown, setShown] = useState(false);
   const timer = useRef<number | null>(null);
   const fadeTimer = useRef<number | null>(null);
@@ -320,6 +235,13 @@ export default function Install() {
     const id = window.requestAnimationFrame(() => setShown(true));
     return () => window.cancelAnimationFrame(id);
   }, []);
+
+  // The app was installed (now, or on an earlier visit): show the done label.
+  useEffect(() => {
+    if (!installed) return;
+    if (timer.current) window.clearTimeout(timer.current);
+    setPhase('done');
+  }, [installed]);
 
   useEffect(() => {
     return () => {
@@ -380,46 +302,32 @@ export default function Install() {
   return (
     <div
       className={clsx(
-        'relative min-h-screen overflow-x-hidden bg-[linear-gradient(180deg,#d6f3e9_0%,#eaf9f4_26%,#f6fcfa_55%,#e6f8f1_100%)] text-[#0b2b22] transition-opacity duration-300 ease-out',
+        'relative min-h-screen overflow-x-hidden bg-[#f3fbf7] bg-[radial-gradient(95%_62%_at_50%_-6%,#d2f6e7_0%,#e9faf2_46%,#f5fcf9_100%),linear-gradient(180deg,#f1fbf6,#f7fcfa)] text-ink transition-opacity duration-300 ease-out',
         shown ? 'opacity-100' : 'opacity-0',
       )}
     >
-      {/* Soft light blobs */}
-      <span
-        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(45%_50%_at_18%_10%,rgba(255,255,255,0.8),transparent_70%),radial-gradient(40%_45%_at_88%_22%,rgba(16,191,160,0.28),transparent_70%)]"
-        aria-hidden
-      />
-      <span
-        className="pointer-events-none absolute left-[-90px] top-[230px] size-[240px] rounded-full bg-[radial-gradient(circle,rgba(127,240,212,0.55),transparent_70%)] blur-2xl"
-        aria-hidden
-      />
-      <span
-        className="pointer-events-none absolute right-[-110px] top-[80px] size-[260px] rounded-full bg-[radial-gradient(circle,rgba(120,235,205,0.45),transparent_70%)] blur-2xl"
-        aria-hidden
-      />
-
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 pb-0 pt-5 sm:px-7 sm:pt-8">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 pb-0 pt-4 sm:px-7 sm:pt-6">
         {/* Top bar: logo, language switch, menu */}
-        <header className="relative flex items-center justify-between gap-2 sm:gap-3">
-          {/* The real logo with its "for smart teachers" line, at the top */}
+        <header className="glass-strong sheen sticky top-4 z-40 flex h-[72px] items-center justify-between gap-3 rounded-full border px-4 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_1px_rgba(9,61,45,0.05),0_1px_3px_rgba(0,0,0,0.1),0_6px_16px_-8px_rgba(0,0,0,0.2)] sm:h-[84px] sm:px-5">
+          {/* The real logo with its "for smart teachers" line, larger now */}
           <img
             src="/logo-loading.png"
             alt="TuitionBook — for smart teachers"
-            className="h-12 w-auto shrink-0 select-none max-[375px]:h-11 sm:h-14"
+            className="h-14 w-auto shrink-0 select-none sm:h-16"
             draggable={false}
           />
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {/* Language switch: the pill slides left to right, smooth */}
             <div
-              className="relative flex items-center rounded-xl border border-white/80 bg-white/70 p-1 text-[12px] font-semibold shadow-[0_4px_10px_-6px_rgba(8,60,45,0.35)] backdrop-blur"
+              className="relative flex items-center rounded-lg border border-line bg-white/80 p-0.5 text-[10.5px] font-semibold shadow-[0_3px_8px_-5px_rgba(9,61,45,0.35)]"
               role="group"
               aria-label="Language"
             >
               <span
                 className={clsx(
-                  'absolute bottom-1 left-1 top-1 w-[52px] rounded-lg bg-gradient-to-b from-[#14c9a8] to-[#0ea98f] shadow-[0_5px_12px_-5px_rgba(16,191,160,0.9)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-                  lang === 'bn' ? 'translate-x-0' : 'translate-x-[52px]',
+                  'absolute bottom-0.5 left-0.5 top-0.5 w-[40px] rounded-md bg-gradient-to-b from-[#16c8ac] to-[#10bfa0] shadow-[0_4px_10px_-5px_rgba(16,191,160,0.9)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  lang === 'bn' ? 'translate-x-0' : 'translate-x-[40px]',
                 )}
                 aria-hidden
               />
@@ -428,8 +336,8 @@ export default function Install() {
                 onClick={() => chooseLang('bn')}
                 aria-pressed={lang === 'bn'}
                 className={clsx(
-                  'tap relative z-10 h-8 w-[52px] rounded-lg transition-colors duration-300',
-                  lang === 'bn' ? 'text-white' : 'text-[#0b3f2f]',
+                  'tap relative z-10 h-6 w-[40px] rounded-md leading-none transition-colors duration-300',
+                  lang === 'bn' ? 'text-[#04231b]' : 'text-ink-soft',
                 )}
               >
                 বাংলা
@@ -439,8 +347,8 @@ export default function Install() {
                 onClick={() => chooseLang('en')}
                 aria-pressed={lang === 'en'}
                 className={clsx(
-                  'tap relative z-10 h-8 w-[52px] rounded-lg transition-colors duration-300',
-                  lang === 'en' ? 'text-white' : 'text-[#0b3f2f]',
+                  'tap relative z-10 h-6 w-[40px] rounded-md leading-none transition-colors duration-300',
+                  lang === 'en' ? 'text-[#04231b]' : 'text-ink-soft',
                 )}
               >
                 En
@@ -452,25 +360,30 @@ export default function Install() {
               onClick={() => setMenuOpen((open) => !open)}
               aria-label="Menu"
               aria-expanded={menuOpen}
-              className="tap grid size-10 place-items-center rounded-xl border border-white/80 bg-white/75 text-[#0b3f2f] shadow-[0_4px_10px_-6px_rgba(8,60,45,0.35)] backdrop-blur"
+              className="tap grid size-9 place-items-center rounded-full border border-line bg-white/80 text-ink shadow-[0_3px_8px_-5px_rgba(9,61,45,0.35)] sm:size-10"
             >
-              {menuOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+              {menuOpen ? <X className="size-[18px]" aria-hidden /> : <Menu className="size-[18px]" aria-hidden />}
             </button>
           </div>
 
           {menuOpen ? (
-            <div className="glass-strong absolute right-0 top-[52px] z-40 w-[220px] rounded-2xl border p-2 shadow-[0_24px_50px_-24px_rgba(8,37,29,0.35)]">
+            <div className="glass-strong absolute right-0 top-[calc(100%+8px)] z-50 w-[220px] rounded-2xl border p-2 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_2px_8px_-2px_rgba(9,61,45,0.1),0_32px_68px_-30px_rgba(9,61,45,0.4)]">
               <button
                 type="button"
                 onClick={handleInstall}
-                className="tap flex h-11 w-full items-center rounded-xl bg-gradient-to-b from-[#14c9a8] to-[#0ea98f] px-3.5 text-left text-[13.5px] font-semibold text-white"
+                className={clsx(
+                  'tap flex h-11 w-full items-center rounded-xl px-3.5 text-left text-[13.5px] font-semibold',
+                  phase === 'done'
+                    ? 'border border-success/35 bg-success-soft text-success'
+                    : 'border border-brand/35 bg-gradient-to-b from-[#16c8ac] to-[#10bfa0] text-[#04231b]',
+                )}
               >
                 {installLabel}
               </button>
               <button
                 type="button"
                 onClick={openBrowser}
-                className="tap mt-1 flex h-11 w-full items-center rounded-xl px-3.5 text-left text-[13.5px] font-medium text-[#0b3f2f] underline decoration-[#10b894] decoration-2 underline-offset-4 hover:bg-white/70"
+                className="tap mt-1 flex h-11 w-full items-center rounded-xl px-3.5 text-left text-[13.5px] font-medium text-ink-soft underline decoration-brand decoration-2 underline-offset-4 hover:bg-neutral-50 hover:text-accent"
               >
                 {copy.useBrowser}
               </button>
@@ -479,16 +392,16 @@ export default function Install() {
         </header>
 
         {/* Hero */}
-        <section className="flex flex-col items-center pt-9 text-center sm:pt-12">
-          <h1 className="hero-in font-headline text-[clamp(38px,10.5vw,54px)] font-bold leading-[1.04] tracking-[-0.035em] text-[#0b2b22]">
+        <section className="flex flex-col items-center pt-10 text-center sm:pt-14">
+          <h1 className="hero-in font-display text-[clamp(36px,10vw,52px)] font-bold leading-[1.08] tracking-[-0.035em] text-ink">
             {copy.titleTop}
             <br />
             {copy.titleMid}
             <br />
-            <span className="relative inline-block text-[#0fb99c]">
+            <span className="relative inline-block text-accent">
               {copy.titleEnd}
               <svg
-                className="absolute -bottom-3 left-1/2 h-3 w-[108%] -translate-x-1/2 text-[#10bfa0]"
+                className="absolute -bottom-3 left-1/2 h-3 w-[108%] -translate-x-1/2 text-brand"
                 viewBox="0 0 220 16"
                 fill="none"
                 preserveAspectRatio="none"
@@ -505,64 +418,30 @@ export default function Install() {
           </h1>
 
           <p
-            className="hero-in mt-7 max-w-[30ch] text-[15px] font-medium leading-snug text-[#3d554d] sm:text-[16px]"
+            className="hero-in mt-7 max-w-[32ch] text-[15.5px] font-medium leading-relaxed text-ink-soft sm:text-[16.5px]"
             style={{ animationDelay: '0.06s' }}
           >
             {copy.sub}
           </p>
 
-          {/* Big install button, in the theme colour */}
+          {/* Big install button, with "Use in browser" right after it */}
           <div className="hero-in mt-7 w-full" style={{ animationDelay: '0.1s' }}>
-            <button
-              type="button"
-              onClick={handleInstall}
-              disabled={phase === 'installing'}
-              className={clsx(
-                'tap flex h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 text-[17px] font-bold shadow-[0_20px_38px_-16px_rgba(16,191,160,0.95)] transition-all duration-300 sm:h-[62px]',
-                phase === 'done'
-                  ? 'border border-[#10bfa0]/45 bg-[#d9f7ee] text-[#0b8a72]'
-                  : 'bg-gradient-to-b from-[#14c9a8] to-[#0ea98f] text-white hover:from-[#1ad2b1] hover:to-[#10b89c] active:scale-[0.99] disabled:opacity-95',
-              )}
-            >
-              {phase === 'installing' ? (
-                <>
-                  <span
-                    className="size-5 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                    aria-hidden
-                  />
-                  {installLabel}
-                </>
-              ) : phase === 'done' ? (
-                <>
-                  <Check className="size-5 shrink-0" strokeWidth={3} aria-hidden />
-                  {installLabel}
-                </>
-              ) : (
-                <>
-                  <ArrowDownToLine className="size-5 shrink-0" strokeWidth={2.6} aria-hidden />
-                  {installLabel}
-                </>
-              )}
-            </button>
+            <InstallButton label={installLabel} phase={phase} onClick={handleInstall} />
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={openBrowser}
+                className="tap inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-soft underline decoration-brand decoration-2 underline-offset-4 transition-colors hover:text-accent"
+              >
+                <Globe className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+                {copy.useBrowser}
+              </button>
+            </div>
           </div>
-
-          {/* Use in browser: right after the install button, underlined */}
-          <Link
-            to="/login"
-            onClick={(event) => {
-              event.preventDefault();
-              openBrowser();
-            }}
-            className="hero-in tap mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0b3f2f] underline decoration-[#10bfa0] decoration-2 underline-offset-4 transition-colors hover:text-[#0e9f92]"
-            style={{ animationDelay: '0.12s' }}
-          >
-            <Globe className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
-            {copy.useBrowser}
-          </Link>
 
           {/* Real people, real impact */}
           <div
-            className="hero-in mt-7 flex items-center justify-center gap-3.5"
+            className="hero-in mt-8 flex items-center justify-center gap-3.5"
             style={{ animationDelay: '0.14s' }}
           >
             <div className="flex -space-x-2.5">
@@ -577,26 +456,26 @@ export default function Install() {
               ))}
             </div>
             <div className="text-left leading-tight">
-              <p className="text-[12.5px] font-medium text-[#3d554d]">{copy.trustedA}</p>
-              <p className="text-[15px] font-bold text-[#0b2b22]">{copy.trustedB}</p>
+              <p className="text-[12.5px] font-medium text-muted">{copy.trustedA}</p>
+              <p className="text-[15px] font-bold text-ink">{copy.trustedB}</p>
             </div>
           </div>
 
-          {/* Mobile dashboard picture with a shadow around it */}
+          {/* Dashboard picture inside the phone frame, with a shadow around it */}
           <div className="hero-in mt-10 w-full" style={{ animationDelay: '0.18s' }}>
             <PhoneDashboard />
           </div>
 
           {/* Why chip */}
-          <span className="hero-in mt-12 inline-flex items-center gap-1.5 rounded-full border border-[#bfe9dc] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#0e9f92] shadow-[0_8px_18px_-14px_rgba(8,60,45,0.5)]">
-            <Sparkles className="size-3.5 text-[#10bfa0]" aria-hidden />
+          <span className="hero-in mt-12 inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-soft px-3.5 py-1.5 text-[12px] font-semibold text-accent">
+            <Sparkles className="size-3.5" aria-hidden />
             {copy.why}
           </span>
 
-          <h2 className="mt-3 font-headline text-[clamp(26px,7vw,34px)] font-bold leading-[1.12] tracking-[-0.025em] text-[#0b2b22]">
+          <h2 className="mt-3 font-display text-[clamp(26px,7vw,34px)] font-bold leading-[1.15] tracking-[-0.03em] text-ink">
             {copy.everything[0]}
             <br />
-            <span className="text-[#0fb99c]">{copy.everything[1]}</span>
+            <span className="text-accent">{copy.everything[1]}</span>
           </h2>
 
           {/* Feature cards */}
@@ -606,16 +485,14 @@ export default function Install() {
               return (
                 <div
                   key={feature.title}
-                  className="flex items-start gap-3.5 rounded-2xl border border-[#e4efeb] bg-white p-4 shadow-[0_14px_28px_-22px_rgba(8,60,45,0.45)]"
+                  className="glass lift flex items-start gap-3.5 rounded-2xl border p-4 card-shadow hover:border-brand/30"
                 >
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#e0f8f0] text-[#10bfa0]">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full border border-brand/25 bg-brand-soft text-accent">
                     <Icon className="size-5" strokeWidth={2.2} aria-hidden />
                   </span>
                   <div>
-                    <p className="text-[15px] font-bold leading-tight text-[#0b3f2f]">
-                      {feature.title}
-                    </p>
-                    <p className="mt-1 text-[13px] leading-snug text-[#5a7169]">{feature.text}</p>
+                    <p className="text-[15px] font-bold leading-tight text-ink">{feature.title}</p>
+                    <p className="mt-1 text-[13px] leading-snug text-muted">{feature.text}</p>
                   </div>
                 </div>
               );
@@ -623,68 +500,26 @@ export default function Install() {
           </div>
 
           {/* Bottom banner */}
-          <div className="relative mt-9 w-full overflow-hidden rounded-[26px] border border-[#bfe9dc] bg-[linear-gradient(135deg,#c3f3e4_0%,#e8fbf4_55%,#b3efdc_100%)] px-5 pb-14 pt-6 shadow-[0_26px_50px_-34px_rgba(8,60,45,0.5)] sm:px-7">
-            <div className="relative z-10 flex flex-col items-center gap-4">
-              <div className="max-w-[280px] text-center">
-                <p className="font-headline text-[19px] font-bold leading-tight tracking-[-0.02em] text-[#0b3f2f] sm:text-[21px]">
-                  {copy.bannerTitle}
-                </p>
-                <p className="mt-1.5 text-[12.5px] font-medium text-[#3d554d]">{copy.bannerSub}</p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleInstall}
-                disabled={phase === 'installing'}
-                className={clsx(
-                  'tap flex h-14 w-full shrink-0 items-center justify-center gap-2.5 rounded-2xl px-6 text-[16px] font-bold shadow-[0_16px_30px_-14px_rgba(16,191,160,0.95)] transition-all duration-300 sm:max-w-[300px]',
-                  phase === 'done'
-                    ? 'border border-[#10bfa0]/45 bg-[#d9f7ee] text-[#0b8a72]'
-                    : 'bg-gradient-to-b from-[#14c9a8] to-[#0ea98f] text-white hover:from-[#1ad2b1] hover:to-[#10b89c] active:scale-[0.99] disabled:opacity-95',
-                )}
-              >
-                {phase === 'installing' ? (
-                  <>
-                    <span
-                      className="size-5 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                      aria-hidden
-                    />
-                    {installLabel}
-                  </>
-                ) : phase === 'done' ? (
-                  <>
-                    <Check className="size-5 shrink-0" strokeWidth={3} aria-hidden />
-                    {installLabel}
-                  </>
-                ) : (
-                  <>
-                    <ArrowDownToLine className="size-5 shrink-0" strokeWidth={2.6} aria-hidden />
-                    {installLabel}
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Hills at the bottom */}
-            <svg
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full"
-              viewBox="0 0 400 60"
-              preserveAspectRatio="none"
+          <div className="glass-strong sheen relative mt-9 w-full overflow-hidden rounded-[28px] border px-5 pb-7 pt-7 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_1px_rgba(9,61,45,0.05),0_1px_3px_rgba(0,0,0,0.1),0_6px_16px_-8px_rgba(0,0,0,0.2)] sm:px-7">
+            <span
+              className="pointer-events-none absolute -top-24 left-1/2 size-[300px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(16,191,160,0.22),transparent_70%)]"
               aria-hidden
-            >
-              <path
-                d="M0 46 C 70 22, 140 40, 210 34 C 280 28, 340 16, 400 32 L400 60 L0 60 Z"
-                fill="#5ad7b8"
-                opacity="0.55"
-              />
-              <path
-                d="M0 52 C 90 34, 160 48, 240 44 C 310 40, 360 36, 400 44 L400 60 L0 60 Z"
-                fill="#10bfa0"
-                opacity="0.5"
-              />
-            </svg>
+            />
+            <div className="relative z-10 flex flex-col items-center">
+              <p className="max-w-[280px] text-center font-display text-[19px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[21px]">
+                {copy.bannerTitle}
+              </p>
+              <p className="mt-1.5 text-center text-[13px] font-medium text-muted">{copy.bannerSub}</p>
+              <div className="mt-5 flex w-full justify-center">
+                <InstallButton
+                  label={installLabel}
+                  phase={phase}
+                  onClick={handleInstall}
+                  className="max-w-[320px]"
+                />
+              </div>
+            </div>
           </div>
-
         </section>
 
         <div className="h-10" />
