@@ -24,7 +24,9 @@ import ExamResults from './pages/ExamResults';
 import TuitionProfile from './pages/TuitionProfile';
 import SettingsPage from './pages/Settings';
 import Install from './pages/Install';
-import Entry from './components/entry/Entry';
+import Entry, { Splash, SPLASH_MS } from './components/entry/Entry';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { resolveSession } from './lib/session';
 import { isPortalCode } from './lib/linkCode';
 
 /** Both new pages need Firestore, so they load only when opened. */
@@ -193,8 +195,41 @@ function AppShell() {
 }
 
 function RootGate() {
-  // The main page is always the landing page first, for everyone. The rest of
-  // the app opens from it ("use in browser", or the app's own routes).
+  const { standalone } = usePwaInstall();
+  // The installed app never shows the landing page: it opens the river welcome
+  // page, or the dashboard when the teacher is already signed in.
+  if (standalone) return <Entry />;
+  return <BrowserGate />;
+}
+
+/**
+ * The main link in a browser: the loading screen first, then the dashboard if
+ * the teacher is already signed in, or the landing page for everyone else.
+ */
+function BrowserGate() {
+  const [known, setKnown] = useState(false);
+  const [checkDone, setCheckDone] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSplashDone(true), SPLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void resolveSession().then((signedIn) => {
+      if (!active) return;
+      setKnown(signedIn);
+      setCheckDone(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!splashDone || !checkDone) return <Splash />;
+  if (known) return <Navigate to="/app" replace />;
   return <Install />;
 }
 

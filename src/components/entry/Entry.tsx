@@ -7,7 +7,7 @@ import { resolveSession } from '../../lib/session';
 type Stage = 'splash' | 'hero' | 'welcome';
 
 /** The logo gets at least this long on screen, so it never flashes past. */
-const SPLASH_MS = 1500;
+export const SPLASH_MS = 1500;
 
 /**
  * The way into the app. The logo shows while the session is checked; a teacher
@@ -72,7 +72,7 @@ export default function Entry() {
  * changed by code, so this screen is made to look exactly like the one that
  * follows it.
  */
-function Splash() {
+export function Splash() {
   return (
     <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#f3fbf7] px-6">
       <div className="splash-rise flex flex-col items-center text-center">
@@ -134,7 +134,7 @@ function HeroStage({ onStart }: { onStart: () => void }) {
               onClick={onStart}
               className="tap hero-cta group flex h-16 w-full items-center justify-between gap-4 rounded-full px-7 font-headline text-[17px] font-semibold text-white md:mx-auto md:h-[62px] md:w-[320px] md:px-8"
             >
-              <span>Start for free</span>
+              <span>Get started for free</span>
               <ArrowUpRight
                 className="size-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 aria-hidden

@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowDownToLine,
   BarChart3,
-  Bell,
   CalendarCheck,
   Check,
-  CircleDollarSign,
   Globe,
   GraduationCap,
-  Home,
   Menu,
-  ReceiptText,
-  Settings,
   Sparkles,
   Users,
   Wallet,
@@ -24,6 +19,9 @@ import { installApp } from '../hooks/usePwaInstall';
 
 /** The install flow always shows "Installing…" for this long. */
 const INSTALL_MS = 15000;
+
+/** How long the full screen fades out or in. */
+const FADE_MS = 280;
 
 /** Keeps the landing page on screen while the 15-second install message runs. */
 export const INSTALL_FLOW_KEY = 'tb:install-flow';
@@ -40,8 +38,8 @@ const COPY = {
     installing: 'Installing…',
     done: 'Check your home screen',
     useBrowser: 'Use in browser',
-    trustedA: 'Trusted by',
-    trustedB: '10,000+ Teachers',
+    trustedA: 'Real person,',
+    trustedB: 'Real impact.',
     why: 'Why TuitionBook?',
     everything: ['Everything You Need.', "Nothing You Don't."],
     features: [
@@ -78,8 +76,8 @@ const COPY = {
     installing: 'ইনস্টল হচ্ছে…',
     done: 'হোম স্ক্রিন দেখুন',
     useBrowser: 'ব্রাউজারে ব্যবহার করুন',
-    trustedA: 'বিশ্বাস করেন',
-    trustedB: '১০,০০০+ শিক্ষক',
+    trustedA: 'প্রকৃত মানুষ,',
+    trustedB: 'প্রকৃত প্রভাব।',
     why: 'কেন TuitionBook?',
     everything: ['যা দরকার সব আছে।', 'বাড়তি কিছু নেই।'],
     features: [
@@ -118,6 +116,23 @@ const PEOPLE = [
   { src: '/landing/people/p34136481.jpg', alt: 'Teacher' },
 ];
 
+/** Students inside the phone dashboard picture: some paid, some unpaid. */
+const STUDENTS: {
+  name: string;
+  meta: string;
+  paid: boolean;
+  tone: string;
+  initials: string;
+}[] = [
+  { name: 'Rafiq Ahmed', meta: 'Class 10 · ৳1,000', paid: true, tone: 'bg-[#d9f7ee] text-[#0f8a6a]', initials: 'RA' },
+  { name: 'Sadia Islam', meta: 'Class 9 · ৳800', paid: false, tone: 'bg-[#fde8ee] text-[#c1436b]', initials: 'SI' },
+  { name: 'Hasan Mahmud', meta: 'Class 10 · ৳1,000', paid: true, tone: 'bg-[#e2f7e9] text-[#2f7d52]', initials: 'HM' },
+  { name: 'Nusrat Jahan', meta: 'Class 8 · ৳700', paid: false, tone: 'bg-[#efe9fb] text-[#7c5cd6]', initials: 'NJ' },
+  { name: 'Tanvir Hossain', meta: 'Class 9 · ৳800', paid: true, tone: 'bg-[#d9f7ee] text-[#0f8a6a]', initials: 'TH' },
+  { name: 'Mim Akter', meta: 'Class 8 · ৳700', paid: false, tone: 'bg-[#fdf1d8] text-[#b9770e]', initials: 'MA' },
+  { name: 'Rakib Khan', meta: 'Class 10 · ৳1,000', paid: true, tone: 'bg-[#e2f7e9] text-[#2f7d52]', initials: 'RK' },
+];
+
 type Phase = 'idle' | 'installing' | 'done';
 
 function readLang(): Lang {
@@ -128,7 +143,7 @@ function readLang(): Lang {
   }
 }
 
-/** Small coloured stat card inside the dashboard picture. */
+/** Small coloured stat card at the top of the phone dashboard. */
 function StatCard({
   icon: Icon,
   tone,
@@ -141,165 +156,113 @@ function StatCard({
   value: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#e6f2ee] bg-white p-2 shadow-[0_2px_6px_-3px_rgba(8,37,29,0.12)]">
-      <div className="flex items-center gap-1.5">
-        <span className={clsx('grid size-5 shrink-0 place-items-center rounded-full', tone)}>
-          <Icon className="size-2.5" aria-hidden />
-        </span>
-        <span className="truncate text-[7px] font-medium text-[#6b8079]">{label}</span>
-      </div>
-      <p className="mt-1 text-[13px] font-bold leading-none text-[#0b3a2b]">{value}</p>
+    <div className="rounded-xl border border-[#e6f2ee] bg-white p-2">
+      <span className={clsx('grid size-5 place-items-center rounded-full', tone)}>
+        <Icon className="size-2.5" aria-hidden />
+      </span>
+      <p className="mt-1.5 text-[11px] font-bold leading-none text-[#0b3a2b]">{value}</p>
+      <p className="mt-1 truncate text-[7px] font-medium text-[#6b8079]">{label}</p>
     </div>
   );
 }
 
-/** The app's dashboard, drawn in HTML so the text stays sharp. */
-function DashboardMock() {
-  const navItems = [
-    { label: 'Dashboard', icon: Home, active: true },
-    { label: 'Students', icon: Users },
-    { label: 'Attendance', icon: CalendarCheck },
-    { label: 'Payments', icon: ReceiptText },
-    { label: 'Reports', icon: BarChart3 },
-    { label: 'Settings', icon: Settings },
-  ];
-  const activity = [
-    { text: 'Rafiq Ahmed paid ৳1,000', when: '2h ago', color: 'bg-[#1fbf9a]' },
-    { text: 'Sadia Islam due this month', when: '3h ago', color: 'bg-[#f5b23e]' },
-    { text: 'Hasan Mahmud paid ৳1,000', when: '1d ago', color: 'bg-[#34b26b]' },
-  ];
-
+/** The mobile dashboard, drawn as a phone in HTML so the text stays sharp. */
+function PhoneDashboard() {
   return (
-    <div className="relative mx-auto w-full max-w-[520px]">
-      <div className="-rotate-[1.5deg] overflow-hidden rounded-[18px] border border-white/80 bg-white shadow-[0_30px_60px_-28px_rgba(8,60,45,0.45)]">
-        <div className="flex">
-          {/* Sidebar */}
-          <aside className="flex w-[88px] shrink-0 flex-col gap-1 bg-gradient-to-b from-[#0c5a41] to-[#0a4a36] p-2 sm:w-[116px] sm:p-2.5">
-            <div className="mb-2 flex items-center gap-1.5 px-1">
-              <GraduationCap className="size-4 text-[#7ef0d4]" aria-hidden />
-              <span className="text-[9px] font-bold tracking-tight text-white">TuitionBook</span>
-            </div>
-            {navItems.map((item) => (
-              <div
-                key={item.label}
-                className={clsx(
-                  'flex items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-[7.5px] font-medium',
-                  item.active ? 'bg-[#1fbf9a] text-white' : 'text-white/70',
-                )}
-              >
-                <item.icon className="size-2.5" aria-hidden />
-                {item.label}
-              </div>
-            ))}
-          </aside>
+    <div className="relative mx-auto w-full max-w-[292px]">
+      {/* Soft glow behind the phone */}
+      <span
+        className="pointer-events-none absolute -inset-x-8 -bottom-6 top-12 rounded-[60px] bg-[radial-gradient(closest-side,rgba(16,184,148,0.45),transparent)] blur-2xl"
+        aria-hidden
+      />
 
-          {/* Main panel */}
-          <div className="min-w-0 flex-1 bg-[#f7fbfa] p-2.5 sm:p-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <Menu className="size-3 text-[#0b3a2b]" aria-hidden />
-                <span className="text-[8px] font-bold text-[#0b3a2b]">TuitionBook</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Bell className="size-3 text-[#0b3a2b]" aria-hidden />
-                <span className="grid size-4 place-items-center rounded-full bg-[#0c5a41] text-[7px] font-bold text-white">
-                  S
+      {/* Phone frame with a strong shadow all around */}
+      <div className="relative -rotate-[1.5deg] overflow-hidden rounded-[38px] border-[6px] border-[#0b3a2b] bg-[#f7fbfa] shadow-[0_42px_80px_-26px_rgba(8,60,45,0.62),0_22px_40px_-20px_rgba(8,60,45,0.5),0_0_0_1px_rgba(8,60,45,0.08)]">
+        {/* Green header with status bar */}
+        <div className="bg-gradient-to-br from-[#0f8f6c] to-[#0a4a36] px-4 pb-4 pt-2 text-white">
+          <div className="flex items-center justify-between text-[7.5px] font-medium text-white/70">
+            <span>9:41</span>
+            <span className="flex items-center gap-1">
+              <span className="h-1.5 w-3 rounded-[2px] border border-white/60" />
+              <span className="h-1.5 w-3 rounded-[2px] border border-white/60" />
+            </span>
+          </div>
+          <div className="mt-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <GraduationCap className="size-4 text-[#7ef0d4]" aria-hidden />
+              <span className="text-[11px] font-bold tracking-tight">TuitionBook</span>
+            </div>
+            <span className="grid size-6 place-items-center rounded-full bg-white/20 text-[8px] font-bold">
+              S
+            </span>
+          </div>
+          <div className="mt-3 flex items-end justify-between">
+            <div>
+              <p className="text-[15px] font-bold leading-tight">Dashboard</p>
+              <p className="text-[8px] text-white/70">Welcome back, Teacher!</p>
+            </div>
+            <span className="rounded-full bg-white/15 px-2 py-1 text-[7.5px] font-medium">
+              This Month
+            </span>
+          </div>
+        </div>
+
+        <div className="px-3 pb-3 pt-3">
+          {/* Stat row */}
+          <div className="grid grid-cols-3 gap-1.5">
+            <StatCard icon={Users} tone="bg-[#d9f7ee] text-[#0f9b7d]" label="Students" value="120" />
+            <StatCard icon={Check} tone="bg-[#e2f7e9] text-[#2f9e5b]" label="Paid" value="85" />
+            <StatCard icon={Wallet} tone="bg-[#fdf1d8] text-[#c98a16]" label="Due" value="৳12,500" />
+          </div>
+
+          {/* Students list */}
+          <div className="mt-3 flex items-center justify-between">
+            <p className="text-[10.5px] font-bold text-[#0b3a2b]">Students</p>
+            <span className="text-[8px] font-semibold text-[#0f9b7d]">View All →</span>
+          </div>
+          <div className="mt-1.5 space-y-1.5">
+            {STUDENTS.map((student) => (
+              <div
+                key={student.name}
+                className="flex items-center gap-2 rounded-xl border border-[#e6f2ee] bg-white px-2 py-1.5"
+              >
+                <span
+                  className={clsx(
+                    'grid size-7 shrink-0 place-items-center rounded-full text-[7.5px] font-bold',
+                    student.tone,
+                  )}
+                >
+                  {student.initials}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[9px] font-bold leading-tight text-[#0b3a2b]">
+                    {student.name}
+                  </span>
+                  <span className="block truncate text-[7.5px] text-[#6b8079]">{student.meta}</span>
+                </span>
+                <span
+                  className={clsx(
+                    'flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[7px] font-bold',
+                    student.paid
+                      ? 'bg-[#d9f7ee] text-[#0f8a6a]'
+                      : 'bg-[#fdecec] text-[#c4443a]',
+                  )}
+                >
+                  <span
+                    className={clsx(
+                      'size-1 rounded-full',
+                      student.paid ? 'bg-[#1fbf9a]' : 'bg-[#e05348]',
+                    )}
+                    aria-hidden
+                  />
+                  {student.paid ? 'Paid' : 'Unpaid'}
                 </span>
               </div>
-            </div>
-
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <div>
-                <p className="text-[12px] font-bold leading-tight text-[#0b3a2b]">Dashboard</p>
-                <p className="text-[7px] text-[#6b8079]">Welcome back, Teacher!</p>
-              </div>
-              <span className="flex items-center gap-1 rounded-md border border-[#e0ede8] bg-white px-1.5 py-1 text-[6.5px] font-medium text-[#0b3a2b]">
-                This Month
-              </span>
-            </div>
-
-            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              <StatCard
-                icon={Users}
-                tone="bg-[#d9f7ee] text-[#0f9b7d]"
-                label="Total Students"
-                value="120"
-              />
-              <StatCard
-                icon={CircleDollarSign}
-                tone="bg-[#e2f7e9] text-[#2f9e5b]"
-                label="Paid This Month"
-                value="85"
-              />
-              <StatCard
-                icon={Wallet}
-                tone="bg-[#fdf1d8] text-[#c98a16]"
-                label="Due Amount"
-                value="৳12,500"
-              />
-              <StatCard
-                icon={BarChart3}
-                tone="bg-[#efe9fb] text-[#7c5cd6]"
-                label="Total Collection"
-                value="৳48,200"
-              />
-            </div>
-
-            <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {/* Payment overview */}
-              <div className="rounded-xl border border-[#e6f2ee] bg-white p-2">
-                <p className="text-[8px] font-bold text-[#0b3a2b]">Payment Overview</p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <span
-                    className="grid size-12 shrink-0 place-items-center rounded-full"
-                    style={{
-                      background:
-                        'conic-gradient(#1fbf9a 0 71%, #e6f2ee 71% 100%)',
-                    }}
-                    aria-hidden
-                  >
-                    <span className="size-7 rounded-full bg-white" />
-                  </span>
-                  <div className="space-y-1 text-[7px] text-[#3d554d]">
-                    <p className="flex items-center gap-1">
-                      <span className="size-1.5 rounded-full bg-[#1fbf9a]" />
-                      Paid <b className="ml-1 text-[#0b3a2b]">71%</b>
-                    </p>
-                    <p className="flex items-center gap-1">
-                      <span className="size-1.5 rounded-full bg-[#dfe9e6]" />
-                      Unpaid <b className="ml-1 text-[#0b3a2b]">29%</b>
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Recent activity */}
-              <div className="rounded-xl border border-[#e6f2ee] bg-white p-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-[8px] font-bold text-[#0b3a2b]">Recent Activity</p>
-                  <span className="text-[6.5px] font-medium text-[#0f9b7d]">View All →</span>
-                </div>
-                <div className="mt-1.5 space-y-1">
-                  {activity.map((row) => (
-                    <div key={row.text} className="flex items-center justify-between gap-1">
-                      <span className="flex min-w-0 items-center gap-1">
-                        <span
-                          className={clsx(
-                            'grid size-3 shrink-0 place-items-center rounded-full text-white',
-                            row.color,
-                          )}
-                        >
-                          <Check className="size-1.5" strokeWidth={4} aria-hidden />
-                        </span>
-                        <span className="truncate text-[6.5px] text-[#3d554d]">{row.text}</span>
-                      </span>
-                      <span className="shrink-0 text-[6px] text-[#8aa198]">{row.when}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
+
+          {/* Home bar */}
+          <span className="mx-auto mt-3 block h-1 w-16 rounded-full bg-[#0b3a2b]/20" aria-hidden />
         </div>
       </div>
     </div>
@@ -307,25 +270,54 @@ function DashboardMock() {
 }
 
 export default function Install() {
+  const navigate = useNavigate();
   const [lang, setLang] = useState<Lang>(readLang);
   const [menuOpen, setMenuOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
+  const [shown, setShown] = useState(false);
   const timer = useRef<number | null>(null);
+  const fadeTimer = useRef<number | null>(null);
   const copy = COPY[lang];
+
+  // Full screen fades in when the page opens.
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setShown(true));
+    return () => window.cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     return () => {
       if (timer.current) window.clearTimeout(timer.current);
+      if (fadeTimer.current) window.clearTimeout(fadeTimer.current);
     };
   }, []);
 
+  /** Fade the whole screen out, run the change, then fade back in. */
+  const fadeThrough = (change: () => void) => {
+    if (fadeTimer.current) window.clearTimeout(fadeTimer.current);
+    setShown(false);
+    fadeTimer.current = window.setTimeout(() => {
+      change();
+      window.requestAnimationFrame(() => setShown(true));
+    }, FADE_MS);
+  };
+
   const chooseLang = (next: Lang) => {
-    setLang(next);
-    try {
-      window.localStorage.setItem('tb:landing-lang', next);
-    } catch {
-      // The choice still holds for this page.
-    }
+    if (next === lang) return;
+    setMenuOpen(false);
+    fadeThrough(() => {
+      setLang(next);
+      try {
+        window.localStorage.setItem('tb:landing-lang', next);
+      } catch {
+        // The choice still holds for this page.
+      }
+    });
+  };
+
+  const openBrowser = () => {
+    setMenuOpen(false);
+    fadeThrough(() => navigate('/login'));
   };
 
   const handleInstall = () => {
@@ -350,7 +342,12 @@ export default function Install() {
     phase === 'installing' ? copy.installing : phase === 'done' ? copy.done : copy.install;
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(180deg,#c8f5e5_0%,#e6fbf3_28%,#f5fdfa_55%,#eafaf4_100%)] text-[#0b3a2b]">
+    <div
+      className={clsx(
+        'relative min-h-screen overflow-x-hidden bg-[linear-gradient(180deg,#c8f5e5_0%,#e6fbf3_28%,#f5fdfa_55%,#eafaf4_100%)] text-[#0b3a2b] transition-opacity duration-300 ease-out',
+        shown ? 'opacity-100' : 'opacity-0',
+      )}
+    >
       {/* Soft light blobs */}
       <span
         className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(45%_50%_at_18%_10%,rgba(255,255,255,0.75),transparent_70%),radial-gradient(40%_45%_at_88%_22%,rgba(64,224,190,0.35),transparent_70%)]"
@@ -368,30 +365,35 @@ export default function Install() {
       <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 pb-0 pt-5 sm:px-7 sm:pt-8">
         {/* Top bar: logo, language switch, menu */}
         <header className="relative flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#0f8f6c] to-[#0a4a36] text-white shadow-[0_8px_16px_-8px_rgba(10,74,54,0.8)]">
-              <GraduationCap className="size-5" aria-hidden />
-            </span>
-            <span className="font-headline text-[24px] font-bold tracking-[-0.03em] text-[#0b3f2f] sm:text-[26px]">
-              TuitionBook
-            </span>
-          </span>
+          {/* The real logo with its "for smart teachers" line, at the top */}
+          <img
+            src="/logo-loading.png"
+            alt="TuitionBook — for smart teachers"
+            className="h-10 w-auto shrink-0 select-none sm:h-11"
+            draggable={false}
+          />
 
           <div className="flex items-center gap-2.5">
+            {/* Language switch: the pill slides left to right, smooth */}
             <div
-              className="flex items-center rounded-xl border border-white/80 bg-white/70 p-1 text-[12px] font-semibold shadow-[0_4px_10px_-6px_rgba(8,60,45,0.35)] backdrop-blur"
+              className="relative flex items-center rounded-xl border border-white/80 bg-white/70 p-1 text-[12px] font-semibold shadow-[0_4px_10px_-6px_rgba(8,60,45,0.35)] backdrop-blur"
               role="group"
               aria-label="Language"
             >
+              <span
+                className={clsx(
+                  'absolute bottom-1 left-1 top-1 w-[52px] rounded-lg bg-gradient-to-b from-[#18c39d] to-[#0f9b7d] shadow-[0_5px_12px_-5px_rgba(15,155,125,0.9)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  lang === 'bn' ? 'translate-x-0' : 'translate-x-[52px]',
+                )}
+                aria-hidden
+              />
               <button
                 type="button"
                 onClick={() => chooseLang('bn')}
                 aria-pressed={lang === 'bn'}
                 className={clsx(
-                  'tap rounded-lg px-2.5 py-1.5 transition-colors',
-                  lang === 'bn'
-                    ? 'bg-gradient-to-b from-[#18c39d] to-[#0f9b7d] text-white'
-                    : 'text-[#0b3f2f] hover:text-[#0f9b7d]',
+                  'tap relative z-10 h-8 w-[52px] rounded-lg transition-colors duration-300',
+                  lang === 'bn' ? 'text-white' : 'text-[#0b3f2f]',
                 )}
               >
                 বাংলা
@@ -401,10 +403,8 @@ export default function Install() {
                 onClick={() => chooseLang('en')}
                 aria-pressed={lang === 'en'}
                 className={clsx(
-                  'tap rounded-lg px-2.5 py-1.5 transition-colors',
-                  lang === 'en'
-                    ? 'bg-gradient-to-b from-[#18c39d] to-[#0f9b7d] text-white'
-                    : 'text-[#0b3f2f] hover:text-[#0f9b7d]',
+                  'tap relative z-10 h-8 w-[52px] rounded-lg transition-colors duration-300',
+                  lang === 'en' ? 'text-white' : 'text-[#0b3f2f]',
                 )}
               >
                 En
@@ -431,13 +431,13 @@ export default function Install() {
               >
                 {installLabel}
               </button>
-              <Link
-                to="/login"
-                onClick={() => setMenuOpen(false)}
-                className="tap mt-1 flex h-11 w-full items-center rounded-xl px-3.5 text-left text-[13.5px] font-medium text-[#0b3f2f] hover:bg-white/70"
+              <button
+                type="button"
+                onClick={openBrowser}
+                className="tap mt-1 flex h-11 w-full items-center rounded-xl px-3.5 text-left text-[13.5px] font-medium text-[#0b3f2f] underline decoration-[#10b894] decoration-2 underline-offset-4 hover:bg-white/70"
               >
                 {copy.useBrowser}
-              </Link>
+              </button>
             </div>
           ) : null}
         </header>
@@ -475,53 +475,42 @@ export default function Install() {
             {copy.sub}
           </p>
 
-          {/* Two buttons */}
-          <div
-            className="hero-in mt-7 flex w-full items-center justify-center gap-2.5 sm:gap-3"
-            style={{ animationDelay: '0.1s' }}
-          >
+          {/* Big install button */}
+          <div className="hero-in mt-7 w-full" style={{ animationDelay: '0.1s' }}>
             <button
               type="button"
               onClick={handleInstall}
               disabled={phase === 'installing'}
               className={clsx(
-                'tap flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full px-4 text-[14px] font-bold shadow-[0_16px_30px_-14px_rgba(12,90,65,0.95)] transition-all duration-300 sm:max-w-[210px] sm:text-[15px]',
+                'tap flex h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 text-[17px] font-bold shadow-[0_20px_38px_-16px_rgba(12,90,65,0.95)] transition-all duration-300 sm:h-[62px]',
                 phase === 'done'
                   ? 'border border-[#2f9e5b]/40 bg-[#e2f7e9] text-[#237a47]'
-                  : 'bg-gradient-to-b from-[#12795a] to-[#0a4a36] text-white hover:from-[#158868] hover:to-[#0c5a41] disabled:opacity-95',
+                  : 'bg-gradient-to-b from-[#12795a] to-[#0a4a36] text-white hover:from-[#158868] hover:to-[#0c5a41] active:scale-[0.99] disabled:opacity-95',
               )}
             >
               {phase === 'installing' ? (
                 <>
                   <span
-                    className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                    className="size-5 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white"
                     aria-hidden
                   />
                   {installLabel}
                 </>
               ) : phase === 'done' ? (
                 <>
-                  <Check className="size-[18px] shrink-0" strokeWidth={3} aria-hidden />
+                  <Check className="size-5 shrink-0" strokeWidth={3} aria-hidden />
                   {installLabel}
                 </>
               ) : (
                 <>
-                  <ArrowDownToLine className="size-[18px] shrink-0" strokeWidth={2.6} aria-hidden />
+                  <ArrowDownToLine className="size-5 shrink-0" strokeWidth={2.6} aria-hidden />
                   {installLabel}
                 </>
               )}
             </button>
-
-            <Link
-              to="/login"
-              className="tap flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full border border-[#b9dfd2] bg-white/55 px-4 text-[14px] font-bold text-[#0b3f2f] backdrop-blur transition-colors hover:bg-white sm:max-w-[210px] sm:text-[15px]"
-            >
-              <Globe className="size-[18px] shrink-0" strokeWidth={2.4} aria-hidden />
-              {copy.useBrowser}
-            </Link>
           </div>
 
-          {/* Trusted by */}
+          {/* Real people, real impact */}
           <div
             className="hero-in mt-7 flex items-center justify-center gap-3.5"
             style={{ animationDelay: '0.14s' }}
@@ -543,16 +532,13 @@ export default function Install() {
             </div>
           </div>
 
-          {/* Dashboard picture */}
-          <div
-            className="hero-in mt-8 w-full"
-            style={{ animationDelay: '0.18s' }}
-          >
-            <DashboardMock />
+          {/* Mobile dashboard picture with a shadow around it */}
+          <div className="hero-in mt-10 w-full" style={{ animationDelay: '0.18s' }}>
+            <PhoneDashboard />
           </div>
 
           {/* Why chip */}
-          <span className="hero-in mt-10 inline-flex items-center gap-1.5 rounded-full border border-[#b9e8da] bg-[#dff7ee] px-3.5 py-1.5 text-[12px] font-semibold text-[#0e8a6d]">
+          <span className="hero-in mt-12 inline-flex items-center gap-1.5 rounded-full border border-[#b9e8da] bg-[#dff7ee] px-3.5 py-1.5 text-[12px] font-semibold text-[#0e8a6d]">
             <Sparkles className="size-3.5" aria-hidden />
             {copy.why}
           </span>
@@ -587,9 +573,9 @@ export default function Install() {
           </div>
 
           {/* Bottom banner */}
-          <div className="relative mt-9 w-full overflow-hidden rounded-[26px] border border-[#c4ebde] bg-[linear-gradient(135deg,#c6f5e3_0%,#e3fbf2_55%,#b9f0dd_100%)] px-5 pb-10 pt-6 text-left shadow-[0_26px_50px_-34px_rgba(8,60,45,0.5)] sm:px-7">
-            <div className="relative z-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-between sm:text-left">
-              <div className="max-w-[240px] text-center sm:text-left">
+          <div className="relative mt-9 w-full overflow-hidden rounded-[26px] border border-[#c4ebde] bg-[linear-gradient(135deg,#c6f5e3_0%,#e3fbf2_55%,#b9f0dd_100%)] px-5 pb-14 pt-6 shadow-[0_26px_50px_-34px_rgba(8,60,45,0.5)] sm:px-7">
+            <div className="relative z-10 flex flex-col items-center gap-4">
+              <div className="max-w-[280px] text-center">
                 <p className="font-headline text-[19px] font-bold leading-tight tracking-[-0.02em] text-[#0b3f2f] sm:text-[21px]">
                   {copy.bannerTitle}
                 </p>
@@ -601,28 +587,28 @@ export default function Install() {
                 onClick={handleInstall}
                 disabled={phase === 'installing'}
                 className={clsx(
-                  'tap flex h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold shadow-[0_14px_26px_-14px_rgba(12,90,65,0.95)] transition-all duration-300',
+                  'tap flex h-14 w-full shrink-0 items-center justify-center gap-2.5 rounded-2xl px-6 text-[16px] font-bold shadow-[0_16px_30px_-14px_rgba(12,90,65,0.95)] transition-all duration-300 sm:max-w-[300px]',
                   phase === 'done'
                     ? 'border border-[#2f9e5b]/40 bg-[#e2f7e9] text-[#237a47]'
-                    : 'bg-gradient-to-b from-[#12795a] to-[#0a4a36] text-white hover:from-[#158868] hover:to-[#0c5a41] disabled:opacity-95',
+                    : 'bg-gradient-to-b from-[#12795a] to-[#0a4a36] text-white hover:from-[#158868] hover:to-[#0c5a41] active:scale-[0.99] disabled:opacity-95',
                 )}
               >
                 {phase === 'installing' ? (
                   <>
                     <span
-                      className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                      className="size-5 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white"
                       aria-hidden
                     />
                     {installLabel}
                   </>
                 ) : phase === 'done' ? (
                   <>
-                    <Check className="size-[18px] shrink-0" strokeWidth={3} aria-hidden />
+                    <Check className="size-5 shrink-0" strokeWidth={3} aria-hidden />
                     {installLabel}
                   </>
                 ) : (
                   <>
-                    <ArrowDownToLine className="size-[18px] shrink-0" strokeWidth={2.6} aria-hidden />
+                    <ArrowDownToLine className="size-5 shrink-0" strokeWidth={2.6} aria-hidden />
                     {installLabel}
                   </>
                 )}
@@ -648,9 +634,22 @@ export default function Install() {
               />
             </svg>
           </div>
+
+          {/* Use in browser: at the bottom, underlined */}
+          <Link
+            to="/login"
+            onClick={(event) => {
+              event.preventDefault();
+              openBrowser();
+            }}
+            className="mt-6 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0b3f2f] underline decoration-[#10b894] decoration-2 underline-offset-4 transition-colors hover:text-[#0f9b7d]"
+          >
+            <Globe className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+            {copy.useBrowser}
+          </Link>
         </section>
 
-        <div className="h-8" />
+        <div className="h-10" />
       </div>
     </div>
   );
