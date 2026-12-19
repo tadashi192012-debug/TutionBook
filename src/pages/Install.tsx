@@ -379,7 +379,12 @@ export default function Install() {
         <section className="pt-5 sm:pt-7 lg:pt-8">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
             {/* On phone this text comes first; on PC it sits on the right */}
-            <div className="flex flex-col items-center text-center lg:order-2 lg:items-start lg:text-left">
+            <div
+              className={clsx(
+                'flex flex-col items-center text-center lg:order-2',
+                lang === 'bn' ? 'lg:items-center lg:text-center' : 'lg:items-start lg:text-left',
+              )}
+            >
               <h1
                 className={clsx(
                   'hero-in font-display font-bold tracking-[-0.035em] text-ink',
@@ -390,16 +395,9 @@ export default function Install() {
               >
                 {copy.titleTop}
                 <br />
-                <span className={clsx('inline-block', lang === 'bn' && 'translate-x-[0.85em]')}>
-                  {copy.titleMid}
-                </span>
+                <span className="inline-block">{copy.titleMid}</span>
                 <br />
-                <span
-                  className={clsx(
-                    'relative inline-block text-accent',
-                    lang === 'bn' && 'translate-x-[1.7em]',
-                  )}
-                >
+                <span className="relative inline-block text-accent">
                   {copy.titleEnd}
                   <svg
                     className="absolute -bottom-3 left-1/2 h-3 w-[108%] -translate-x-1/2 text-brand"
@@ -428,7 +426,12 @@ export default function Install() {
               {/* Big install button, with "Use in browser" right after it */}
               <div className="hero-in mt-7 w-full max-w-[380px]" style={{ animationDelay: '0.1s' }}>
                 <InstallButton label={installLabel} phase={phase} onClick={handleInstall} />
-                <div className="mt-4 flex justify-center lg:justify-start">
+                <div
+                  className={clsx(
+                    'mt-4 flex justify-center',
+                    lang === 'bn' ? 'lg:justify-center' : 'lg:justify-start',
+                  )}
+                >
                   <button
                     type="button"
                     onClick={openBrowser}
@@ -442,7 +445,10 @@ export default function Install() {
 
               {/* Real people, real impact */}
               <div
-                className="hero-in mt-8 flex items-center justify-center gap-3.5 lg:justify-start"
+                className={clsx(
+                  'hero-in mt-8 flex items-center justify-center gap-3.5',
+                  lang === 'bn' ? 'lg:justify-center' : 'lg:justify-start',
+                )}
                 style={{ animationDelay: '0.14s' }}
               >
                 <div className="flex -space-x-2.5">
