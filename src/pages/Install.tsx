@@ -4,10 +4,13 @@ import {
   ArrowDownToLine,
   BarChart3,
   CalendarCheck,
+  CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Globe,
-  GraduationCap,
   Menu,
+  Search,
   Sparkles,
   Users,
   Wallet,
@@ -116,22 +119,28 @@ const PEOPLE = [
   { src: '/landing/people/p34136481.jpg', alt: 'Teacher' },
 ];
 
-/** Students inside the phone dashboard picture: some paid, some unpaid. */
-const STUDENTS: {
-  name: string;
-  meta: string;
-  paid: boolean;
-  tone: string;
-  initials: string;
-}[] = [
-  { name: 'Rafiq Ahmed', meta: 'Class 10 · ৳1,000', paid: true, tone: 'bg-[#d9f7ee] text-[#0f8a6a]', initials: 'RA' },
-  { name: 'Sadia Islam', meta: 'Class 9 · ৳800', paid: false, tone: 'bg-[#fde8ee] text-[#c1436b]', initials: 'SI' },
-  { name: 'Hasan Mahmud', meta: 'Class 10 · ৳1,000', paid: true, tone: 'bg-[#e2f7e9] text-[#2f7d52]', initials: 'HM' },
-  { name: 'Nusrat Jahan', meta: 'Class 8 · ৳700', paid: false, tone: 'bg-[#efe9fb] text-[#7c5cd6]', initials: 'NJ' },
-  { name: 'Tanvir Hossain', meta: 'Class 9 · ৳800', paid: true, tone: 'bg-[#d9f7ee] text-[#0f8a6a]', initials: 'TH' },
-  { name: 'Mim Akter', meta: 'Class 8 · ৳700', paid: false, tone: 'bg-[#fdf1d8] text-[#b9770e]', initials: 'MA' },
-  { name: 'Rakib Khan', meta: 'Class 10 · ৳1,000', paid: true, tone: 'bg-[#e2f7e9] text-[#2f7d52]', initials: 'RK' },
+/** Students inside the phone dashboard: 13 students, some paid, some unpaid. */
+const STUDENTS: { name: string; cls: string; fee: number; paid: boolean }[] = [
+  { name: 'Rakib Hasan', cls: 'Class 10', fee: 1000, paid: true },
+  { name: 'Sadia Islam', cls: 'Class 9', fee: 800, paid: false },
+  { name: 'Alim Uddin', cls: 'Class 8', fee: 700, paid: true },
+  { name: 'Karim Sheikh', cls: 'Class 8', fee: 700, paid: false },
+  { name: 'Lupa Akter', cls: 'Class 11', fee: 1200, paid: true },
+  { name: 'Akram Hossain', cls: 'Class 5', fee: 600, paid: false },
+  { name: 'Nusrat Jahan', cls: 'Class 9', fee: 800, paid: true },
+  { name: 'Tanvir Ahmed', cls: 'Class 10', fee: 1000, paid: true },
+  { name: 'Mim Akter', cls: 'Class 7', fee: 600, paid: false },
+  { name: 'Hasan Mahmud', cls: 'Class 10', fee: 1000, paid: true },
+  { name: 'Rafiq Islam', cls: 'Class 12', fee: 1500, paid: true },
+  { name: 'Jannat Ara', cls: 'Class 6', fee: 500, paid: false },
+  { name: 'Shafin Khan', cls: 'Class 11', fee: 1200, paid: true },
 ];
+
+const PAID_COUNT = STUDENTS.filter((s) => s.paid).length;
+const UNPAID_COUNT = STUDENTS.length - PAID_COUNT;
+const PAID_PCT = Math.round((PAID_COUNT / STUDENTS.length) * 100);
+const DUE_TOTAL = STUDENTS.filter((s) => !s.paid).reduce((sum, s) => sum + s.fee, 0);
+const taka = (n: number) => `৳${n.toLocaleString('en-US')}`;
 
 type Phase = 'idle' | 'installing' | 'done';
 
@@ -143,126 +152,153 @@ function readLang(): Lang {
   }
 }
 
-/** Small coloured stat card at the top of the phone dashboard. */
-function StatCard({
-  icon: Icon,
-  tone,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  tone: string;
-  label: string;
-  value: string;
-}) {
+/** Small coloured stat card inside the phone dashboard. */
+function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-[#e6f2ee] bg-white p-2">
-      <span className={clsx('grid size-5 place-items-center rounded-full', tone)}>
-        <Icon className="size-2.5" aria-hidden />
-      </span>
-      <p className="mt-1.5 text-[11px] font-bold leading-none text-[#0b3a2b]">{value}</p>
-      <p className="mt-1 truncate text-[7px] font-medium text-[#6b8079]">{label}</p>
+    <div className="rounded-xl border border-[#e4efeb] bg-white px-1 py-2 text-center shadow-[0_6px_12px_-10px_rgba(8,60,45,0.4)]">
+      <p className="text-[6px] font-bold uppercase tracking-[0.08em] text-[#6f847d]">{label}</p>
+      <p className="mt-0.5 text-[11px] font-extrabold leading-none text-[#0b2b22]">{value}</p>
     </div>
   );
 }
 
-/** The mobile dashboard, drawn as a phone in HTML so the text stays sharp. */
+/**
+ * Our own mobile dashboard, drawn as a phone in HTML so the text stays sharp.
+ * It copies the real TuitionBook home screen: month switch, paid gauge, stat
+ * cards, search, filter chips and the full student list with paid / unpaid marks.
+ */
 function PhoneDashboard() {
+  const arc = 235.6; // half of a circle with radius 75
   return (
-    <div className="relative mx-auto w-full max-w-[292px]">
+    <div className="relative mx-auto w-full max-w-[320px]">
       {/* Soft glow behind the phone */}
       <span
-        className="pointer-events-none absolute -inset-x-8 -bottom-6 top-12 rounded-[60px] bg-[radial-gradient(closest-side,rgba(16,184,148,0.45),transparent)] blur-2xl"
+        className="pointer-events-none absolute -inset-x-8 -bottom-6 top-12 rounded-[60px] bg-[radial-gradient(closest-side,rgba(16,191,160,0.45),transparent)] blur-2xl"
         aria-hidden
       />
 
       {/* Phone frame with a strong shadow all around */}
-      <div className="relative -rotate-[1.5deg] overflow-hidden rounded-[38px] border-[6px] border-[#0b3a2b] bg-[#f7fbfa] shadow-[0_42px_80px_-26px_rgba(8,60,45,0.62),0_22px_40px_-20px_rgba(8,60,45,0.5),0_0_0_1px_rgba(8,60,45,0.08)]">
-        {/* Green header with status bar */}
-        <div className="bg-gradient-to-br from-[#0f8f6c] to-[#0a4a36] px-4 pb-4 pt-2 text-white">
-          <div className="flex items-center justify-between text-[7.5px] font-medium text-white/70">
-            <span>9:41</span>
-            <span className="flex items-center gap-1">
-              <span className="h-1.5 w-3 rounded-[2px] border border-white/60" />
-              <span className="h-1.5 w-3 rounded-[2px] border border-white/60" />
+      <div className="relative overflow-hidden rounded-[38px] border-[6px] border-[#0b2b22] bg-[#eef9f5] shadow-[0_42px_80px_-26px_rgba(8,60,45,0.62),0_22px_40px_-20px_rgba(8,60,45,0.5),0_0_0_1px_rgba(8,60,45,0.08)]">
+        {/* White top bar: menu and month switch */}
+        <div className="flex items-center justify-between border-b border-[#e3efeb] bg-white px-3 py-2.5">
+          <Menu className="size-4 text-[#0b2b22]" strokeWidth={2.4} aria-hidden />
+          <span className="flex items-center gap-2 rounded-full border border-[#dcebe6] bg-white px-1.5 py-1 text-[8.5px] font-bold text-[#0b2b22] shadow-[0_4px_10px_-8px_rgba(8,60,45,0.5)]">
+            <span className="grid size-4 place-items-center rounded-full border border-[#e4efeb]">
+              <ChevronLeft className="size-2.5" strokeWidth={3} aria-hidden />
             </span>
-          </div>
-          <div className="mt-2.5 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <GraduationCap className="size-4 text-[#7ef0d4]" aria-hidden />
-              <span className="text-[11px] font-bold tracking-tight">TuitionBook</span>
-            </div>
-            <span className="grid size-6 place-items-center rounded-full bg-white/20 text-[8px] font-bold">
-              S
+            December
+            <span className="grid size-4 place-items-center rounded-full border border-[#e4efeb]">
+              <ChevronRight className="size-2.5" strokeWidth={3} aria-hidden />
             </span>
-          </div>
-          <div className="mt-3 flex items-end justify-between">
-            <div>
-              <p className="text-[15px] font-bold leading-tight">Dashboard</p>
-              <p className="text-[8px] text-white/70">Welcome back, Teacher!</p>
-            </div>
-            <span className="rounded-full bg-white/15 px-2 py-1 text-[7.5px] font-medium">
-              This Month
-            </span>
-          </div>
+          </span>
         </div>
 
-        <div className="px-3 pb-3 pt-3">
-          {/* Stat row */}
-          <div className="grid grid-cols-3 gap-1.5">
-            <StatCard icon={Users} tone="bg-[#d9f7ee] text-[#0f9b7d]" label="Students" value="120" />
-            <StatCard icon={Check} tone="bg-[#e2f7e9] text-[#2f9e5b]" label="Paid" value="85" />
-            <StatCard icon={Wallet} tone="bg-[#fdf1d8] text-[#c98a16]" label="Due" value="৳12,500" />
+        <div className="bg-[linear-gradient(180deg,#d6f3e9_0%,#eef9f5_38%,#f6fcfa_100%)] px-2.5 pb-3 pt-3">
+          {/* Paid gauge */}
+          <div className="relative mx-auto w-[196px] text-center">
+            <svg viewBox="0 0 200 112" className="w-full" aria-hidden>
+              <path
+                d="M 25 96 A 75 75 0 0 1 175 96"
+                fill="none"
+                stroke="#d7ebe4"
+                strokeWidth="16"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 25 96 A 75 75 0 0 1 175 96"
+                fill="none"
+                stroke="#10bfa0"
+                strokeWidth="16"
+                strokeLinecap="round"
+                strokeDasharray={`${(PAID_PCT / 100) * arc} ${arc}`}
+              />
+            </svg>
+            <div className="absolute inset-x-0 top-[42px]">
+              <p className="text-[26px] font-extrabold leading-none tracking-[-0.03em] text-[#0b2b22]">
+                {PAID_PCT}%
+              </p>
+              <p className="mt-1 text-[8px] font-bold tracking-[0.08em] text-[#6f847d]">
+                {100 - PAID_PCT}% <span className="uppercase">Unpaid</span>
+              </p>
+            </div>
           </div>
 
-          {/* Students list */}
-          <div className="mt-3 flex items-center justify-between">
-            <p className="text-[10.5px] font-bold text-[#0b3a2b]">Students</p>
-            <span className="text-[8px] font-semibold text-[#0f9b7d]">View All →</span>
+          {/* Stat row */}
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+            <StatCard label="Students" value={String(STUDENTS.length)} />
+            <StatCard label="Paid" value={String(PAID_COUNT)} />
+            <StatCard label="Due" value={taka(DUE_TOTAL)} />
           </div>
-          <div className="mt-1.5 space-y-1.5">
+
+          {/* Search bar and filters */}
+          <div className="mt-3 flex items-center gap-1.5 rounded-full border border-[#e4efeb] bg-white px-2.5 py-1.5 shadow-[0_6px_14px_-10px_rgba(8,60,45,0.45)]">
+            <Search className="size-3 shrink-0 text-[#10bfa0]" strokeWidth={2.6} aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-[8.5px] font-medium text-[#7d918a]">
+              Search name
+            </span>
+            <span className="rounded-full border border-[#bfe9dc] px-1.5 py-0.5 text-[7px] font-bold text-[#0e9f92]">
+              Class: All
+            </span>
+            <span className="rounded-full border border-[#bfe9dc] px-1.5 py-0.5 text-[7px] font-bold text-[#0e9f92]">
+              Batch: All
+            </span>
+          </div>
+
+          {/* Students heading and chips */}
+          <div className="mt-3 flex items-center justify-between gap-1">
+            <p className="text-[11.5px] font-extrabold tracking-[-0.01em] text-[#0b2b22]">Students</p>
+            <div className="flex items-center gap-1">
+              <span className="rounded-full border border-[#e4efeb] bg-white px-1.5 py-0.5 text-[7px] font-bold text-[#e05348]">
+                Unpaid {UNPAID_COUNT}
+              </span>
+              <span className="rounded-full border border-[#e4efeb] bg-white px-1.5 py-0.5 text-[7px] font-bold text-[#0e9f92]">
+                Paid {PAID_COUNT}
+              </span>
+              <span className="flex items-center gap-0.5 rounded-full border border-[#e4efeb] bg-white px-1.5 py-0.5 text-[7px] font-bold text-[#0b2b22]">
+                <CalendarDays className="size-2.5 text-[#10bfa0]" aria-hidden />
+                December
+              </span>
+            </div>
+          </div>
+
+          {/* Full student list */}
+          <div className="mt-2 space-y-1.5">
             {STUDENTS.map((student) => (
               <div
                 key={student.name}
-                className="flex items-center gap-2 rounded-xl border border-[#e6f2ee] bg-white px-2 py-1.5"
+                className="flex items-center gap-1.5 rounded-xl border border-[#e4efeb] bg-white py-1.5 pl-2.5 pr-1.5 shadow-[0_6px_14px_-12px_rgba(8,60,45,0.55)]"
               >
-                <span
-                  className={clsx(
-                    'grid size-7 shrink-0 place-items-center rounded-full text-[7.5px] font-bold',
-                    student.tone,
-                  )}
-                >
-                  {student.initials}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[9px] font-bold leading-tight text-[#0b3a2b]">
-                    {student.name}
+                <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <span className="truncate text-[9.5px] font-bold text-[#0b2b22]">{student.name}</span>
+                  <span className="grid size-3.5 shrink-0 place-items-center rounded-full border border-[#dcebe6] text-[#6f847d]">
+                    <ChevronRight className="size-2" strokeWidth={3} aria-hidden />
                   </span>
-                  <span className="block truncate text-[7.5px] text-[#6b8079]">{student.meta}</span>
                 </span>
-                <span
-                  className={clsx(
-                    'flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[7px] font-bold',
-                    student.paid
-                      ? 'bg-[#d9f7ee] text-[#0f8a6a]'
-                      : 'bg-[#fdecec] text-[#c4443a]',
-                  )}
-                >
-                  <span
-                    className={clsx(
-                      'size-1 rounded-full',
-                      student.paid ? 'bg-[#1fbf9a]' : 'bg-[#e05348]',
-                    )}
-                    aria-hidden
-                  />
-                  {student.paid ? 'Paid' : 'Unpaid'}
+                <span className="w-[52px] shrink-0 truncate border-l border-[#edf4f1] pl-1.5 text-[8px] font-semibold text-[#42564f]">
+                  {student.cls}
                 </span>
+                {student.paid ? (
+                  <span className="flex w-[66px] shrink-0 items-center justify-center gap-1 rounded-lg border border-[#9be0cb] bg-[#e4f8f1] px-1 py-1 text-[8px] font-bold text-[#0e9f92]">
+                    <span className="grid size-3 place-items-center rounded-[4px] bg-[#10bfa0] text-white">
+                      <Check className="size-2" strokeWidth={4} aria-hidden />
+                    </span>
+                    Paid
+                  </span>
+                ) : (
+                  <span className="flex w-[66px] shrink-0 items-center justify-center gap-1 rounded-lg border border-[#f3b9b2] bg-[#fdeceb] px-1 py-1 text-[8px] font-bold leading-none text-[#d9503f]">
+                    <span className="size-3 shrink-0 rounded-[4px] border-[1.5px] border-[#e9948a] bg-white" aria-hidden />
+                    <span className="flex flex-col items-start leading-tight">
+                      <span>Unpaid</span>
+                      <span className="text-[6.5px] font-semibold">{taka(student.fee)}</span>
+                    </span>
+                  </span>
+                )}
               </div>
             ))}
           </div>
 
           {/* Home bar */}
-          <span className="mx-auto mt-3 block h-1 w-16 rounded-full bg-[#0b3a2b]/20" aria-hidden />
+          <span className="mx-auto mt-3 block h-1 w-16 rounded-full bg-[#0b2b22]/20" aria-hidden />
         </div>
       </div>
     </div>
@@ -344,13 +380,13 @@ export default function Install() {
   return (
     <div
       className={clsx(
-        'relative min-h-screen overflow-x-hidden bg-[linear-gradient(180deg,#c8f5e5_0%,#e6fbf3_28%,#f5fdfa_55%,#eafaf4_100%)] text-[#0b3a2b] transition-opacity duration-300 ease-out',
+        'relative min-h-screen overflow-x-hidden bg-[linear-gradient(180deg,#d6f3e9_0%,#eaf9f4_26%,#f6fcfa_55%,#e6f8f1_100%)] text-[#0b2b22] transition-opacity duration-300 ease-out',
         shown ? 'opacity-100' : 'opacity-0',
       )}
     >
       {/* Soft light blobs */}
       <span
-        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(45%_50%_at_18%_10%,rgba(255,255,255,0.75),transparent_70%),radial-gradient(40%_45%_at_88%_22%,rgba(64,224,190,0.35),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(45%_50%_at_18%_10%,rgba(255,255,255,0.8),transparent_70%),radial-gradient(40%_45%_at_88%_22%,rgba(16,191,160,0.28),transparent_70%)]"
         aria-hidden
       />
       <span
@@ -364,12 +400,12 @@ export default function Install() {
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 pb-0 pt-5 sm:px-7 sm:pt-8">
         {/* Top bar: logo, language switch, menu */}
-        <header className="relative flex items-center justify-between gap-3">
+        <header className="relative flex items-center justify-between gap-2 sm:gap-3">
           {/* The real logo with its "for smart teachers" line, at the top */}
           <img
             src="/logo-loading.png"
             alt="TuitionBook — for smart teachers"
-            className="h-10 w-auto shrink-0 select-none sm:h-11"
+            className="h-12 w-auto shrink-0 select-none max-[375px]:h-11 sm:h-14"
             draggable={false}
           />
 
@@ -382,7 +418,7 @@ export default function Install() {
             >
               <span
                 className={clsx(
-                  'absolute bottom-1 left-1 top-1 w-[52px] rounded-lg bg-gradient-to-b from-[#18c39d] to-[#0f9b7d] shadow-[0_5px_12px_-5px_rgba(15,155,125,0.9)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  'absolute bottom-1 left-1 top-1 w-[52px] rounded-lg bg-gradient-to-b from-[#14c9a8] to-[#0ea98f] shadow-[0_5px_12px_-5px_rgba(16,191,160,0.9)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
                   lang === 'bn' ? 'translate-x-0' : 'translate-x-[52px]',
                 )}
                 aria-hidden
@@ -427,7 +463,7 @@ export default function Install() {
               <button
                 type="button"
                 onClick={handleInstall}
-                className="tap flex h-11 w-full items-center rounded-xl bg-[#0c5a41] px-3.5 text-left text-[13.5px] font-semibold text-white"
+                className="tap flex h-11 w-full items-center rounded-xl bg-gradient-to-b from-[#14c9a8] to-[#0ea98f] px-3.5 text-left text-[13.5px] font-semibold text-white"
               >
                 {installLabel}
               </button>
@@ -444,15 +480,15 @@ export default function Install() {
 
         {/* Hero */}
         <section className="flex flex-col items-center pt-9 text-center sm:pt-12">
-          <h1 className="hero-in font-headline text-[clamp(38px,10.5vw,54px)] font-bold leading-[1.04] tracking-[-0.035em] text-[#0b3f2f]">
+          <h1 className="hero-in font-headline text-[clamp(38px,10.5vw,54px)] font-bold leading-[1.04] tracking-[-0.035em] text-[#0b2b22]">
             {copy.titleTop}
             <br />
             {copy.titleMid}
             <br />
-            <span className="relative inline-block text-[#10b894]">
+            <span className="relative inline-block text-[#0fb99c]">
               {copy.titleEnd}
               <svg
-                className="absolute -bottom-3 left-1/2 h-3 w-[108%] -translate-x-1/2 text-[#10b894]"
+                className="absolute -bottom-3 left-1/2 h-3 w-[108%] -translate-x-1/2 text-[#10bfa0]"
                 viewBox="0 0 220 16"
                 fill="none"
                 preserveAspectRatio="none"
@@ -475,17 +511,17 @@ export default function Install() {
             {copy.sub}
           </p>
 
-          {/* Big install button */}
+          {/* Big install button, in the theme colour */}
           <div className="hero-in mt-7 w-full" style={{ animationDelay: '0.1s' }}>
             <button
               type="button"
               onClick={handleInstall}
               disabled={phase === 'installing'}
               className={clsx(
-                'tap flex h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 text-[17px] font-bold shadow-[0_20px_38px_-16px_rgba(12,90,65,0.95)] transition-all duration-300 sm:h-[62px]',
+                'tap flex h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 text-[17px] font-bold shadow-[0_20px_38px_-16px_rgba(16,191,160,0.95)] transition-all duration-300 sm:h-[62px]',
                 phase === 'done'
-                  ? 'border border-[#2f9e5b]/40 bg-[#e2f7e9] text-[#237a47]'
-                  : 'bg-gradient-to-b from-[#12795a] to-[#0a4a36] text-white hover:from-[#158868] hover:to-[#0c5a41] active:scale-[0.99] disabled:opacity-95',
+                  ? 'border border-[#10bfa0]/45 bg-[#d9f7ee] text-[#0b8a72]'
+                  : 'bg-gradient-to-b from-[#14c9a8] to-[#0ea98f] text-white hover:from-[#1ad2b1] hover:to-[#10b89c] active:scale-[0.99] disabled:opacity-95',
               )}
             >
               {phase === 'installing' ? (
@@ -510,6 +546,20 @@ export default function Install() {
             </button>
           </div>
 
+          {/* Use in browser: right after the install button, underlined */}
+          <Link
+            to="/login"
+            onClick={(event) => {
+              event.preventDefault();
+              openBrowser();
+            }}
+            className="hero-in tap mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0b3f2f] underline decoration-[#10bfa0] decoration-2 underline-offset-4 transition-colors hover:text-[#0e9f92]"
+            style={{ animationDelay: '0.12s' }}
+          >
+            <Globe className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+            {copy.useBrowser}
+          </Link>
+
           {/* Real people, real impact */}
           <div
             className="hero-in mt-7 flex items-center justify-center gap-3.5"
@@ -528,7 +578,7 @@ export default function Install() {
             </div>
             <div className="text-left leading-tight">
               <p className="text-[12.5px] font-medium text-[#3d554d]">{copy.trustedA}</p>
-              <p className="text-[15px] font-bold text-[#0b3f2f]">{copy.trustedB}</p>
+              <p className="text-[15px] font-bold text-[#0b2b22]">{copy.trustedB}</p>
             </div>
           </div>
 
@@ -538,15 +588,15 @@ export default function Install() {
           </div>
 
           {/* Why chip */}
-          <span className="hero-in mt-12 inline-flex items-center gap-1.5 rounded-full border border-[#b9e8da] bg-[#dff7ee] px-3.5 py-1.5 text-[12px] font-semibold text-[#0e8a6d]">
-            <Sparkles className="size-3.5" aria-hidden />
+          <span className="hero-in mt-12 inline-flex items-center gap-1.5 rounded-full border border-[#bfe9dc] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#0e9f92] shadow-[0_8px_18px_-14px_rgba(8,60,45,0.5)]">
+            <Sparkles className="size-3.5 text-[#10bfa0]" aria-hidden />
             {copy.why}
           </span>
 
-          <h2 className="mt-3 font-headline text-[clamp(26px,7vw,34px)] font-bold leading-[1.12] tracking-[-0.025em] text-[#0b3f2f]">
+          <h2 className="mt-3 font-headline text-[clamp(26px,7vw,34px)] font-bold leading-[1.12] tracking-[-0.025em] text-[#0b2b22]">
             {copy.everything[0]}
             <br />
-            <span className="text-[#10b894]">{copy.everything[1]}</span>
+            <span className="text-[#0fb99c]">{copy.everything[1]}</span>
           </h2>
 
           {/* Feature cards */}
@@ -556,9 +606,9 @@ export default function Install() {
               return (
                 <div
                   key={feature.title}
-                  className="flex items-start gap-3.5 rounded-2xl border border-[#d6efe6] bg-white/85 p-4 shadow-[0_16px_32px_-24px_rgba(8,60,45,0.45)] backdrop-blur"
+                  className="flex items-start gap-3.5 rounded-2xl border border-[#e4efeb] bg-white p-4 shadow-[0_14px_28px_-22px_rgba(8,60,45,0.45)]"
                 >
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#d9f7ee] text-[#0f9b7d]">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#e0f8f0] text-[#10bfa0]">
                     <Icon className="size-5" strokeWidth={2.2} aria-hidden />
                   </span>
                   <div>
@@ -573,7 +623,7 @@ export default function Install() {
           </div>
 
           {/* Bottom banner */}
-          <div className="relative mt-9 w-full overflow-hidden rounded-[26px] border border-[#c4ebde] bg-[linear-gradient(135deg,#c6f5e3_0%,#e3fbf2_55%,#b9f0dd_100%)] px-5 pb-14 pt-6 shadow-[0_26px_50px_-34px_rgba(8,60,45,0.5)] sm:px-7">
+          <div className="relative mt-9 w-full overflow-hidden rounded-[26px] border border-[#bfe9dc] bg-[linear-gradient(135deg,#c3f3e4_0%,#e8fbf4_55%,#b3efdc_100%)] px-5 pb-14 pt-6 shadow-[0_26px_50px_-34px_rgba(8,60,45,0.5)] sm:px-7">
             <div className="relative z-10 flex flex-col items-center gap-4">
               <div className="max-w-[280px] text-center">
                 <p className="font-headline text-[19px] font-bold leading-tight tracking-[-0.02em] text-[#0b3f2f] sm:text-[21px]">
@@ -587,10 +637,10 @@ export default function Install() {
                 onClick={handleInstall}
                 disabled={phase === 'installing'}
                 className={clsx(
-                  'tap flex h-14 w-full shrink-0 items-center justify-center gap-2.5 rounded-2xl px-6 text-[16px] font-bold shadow-[0_16px_30px_-14px_rgba(12,90,65,0.95)] transition-all duration-300 sm:max-w-[300px]',
+                  'tap flex h-14 w-full shrink-0 items-center justify-center gap-2.5 rounded-2xl px-6 text-[16px] font-bold shadow-[0_16px_30px_-14px_rgba(16,191,160,0.95)] transition-all duration-300 sm:max-w-[300px]',
                   phase === 'done'
-                    ? 'border border-[#2f9e5b]/40 bg-[#e2f7e9] text-[#237a47]'
-                    : 'bg-gradient-to-b from-[#12795a] to-[#0a4a36] text-white hover:from-[#158868] hover:to-[#0c5a41] active:scale-[0.99] disabled:opacity-95',
+                    ? 'border border-[#10bfa0]/45 bg-[#d9f7ee] text-[#0b8a72]'
+                    : 'bg-gradient-to-b from-[#14c9a8] to-[#0ea98f] text-white hover:from-[#1ad2b1] hover:to-[#10b89c] active:scale-[0.99] disabled:opacity-95',
                 )}
               >
                 {phase === 'installing' ? (
@@ -624,29 +674,17 @@ export default function Install() {
             >
               <path
                 d="M0 46 C 70 22, 140 40, 210 34 C 280 28, 340 16, 400 32 L400 60 L0 60 Z"
-                fill="#4fd4b2"
+                fill="#5ad7b8"
                 opacity="0.55"
               />
               <path
                 d="M0 52 C 90 34, 160 48, 240 44 C 310 40, 360 36, 400 44 L400 60 L0 60 Z"
-                fill="#0f9b7d"
+                fill="#10bfa0"
                 opacity="0.5"
               />
             </svg>
           </div>
 
-          {/* Use in browser: at the bottom, underlined */}
-          <Link
-            to="/login"
-            onClick={(event) => {
-              event.preventDefault();
-              openBrowser();
-            }}
-            className="mt-6 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0b3f2f] underline decoration-[#10b894] decoration-2 underline-offset-4 transition-colors hover:text-[#0f9b7d]"
-          >
-            <Globe className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
-            {copy.useBrowser}
-          </Link>
         </section>
 
         <div className="h-10" />
