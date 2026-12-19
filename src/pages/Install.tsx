@@ -214,7 +214,7 @@ function InstallButton({
 
 export default function Install() {
   const navigate = useNavigate();
-  const { installed } = usePwaInstall();
+  const { installed, installing } = usePwaInstall();
   const [lang, setLang] = useState<Lang>(readLang);
   const [menuOpen, setMenuOpen] = useState(false);
   // Already on the device: the button says so from the first paint.
@@ -233,6 +233,14 @@ export default function Install() {
   useEffect(() => {
     if (installed) setPhase('done');
   }, [installed]);
+
+  // The wait ended without a real install (for example Chrome could not finish):
+  // give the install button back.
+  useEffect(() => {
+    if (phase === 'installing' && !installed && !installing) {
+      setPhase('idle');
+    }
+  }, [phase, installed, installing]);
 
   useEffect(() => {
     return () => {

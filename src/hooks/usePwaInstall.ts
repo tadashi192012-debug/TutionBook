@@ -69,13 +69,19 @@ const clearFlag = () => {
   }
 };
 
+const isAndroid = () =>
+  typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
 /**
  * Ask the browser itself whether the app is on this device.
  * `null` means the browser cannot answer (Firefox, Safari, or a refused call),
- * so the saved flag stays the best guess. Chrome reads the manifest's
- * `related_applications` entry for this, so an uninstall is seen right away.
+ * so the saved flag stays the best guess. On Android Chrome this reads the
+ * manifest's `related_applications` entry for this app, so it answers true only
+ * after the app is really installed. On desktop it is not used: a desktop tab
+ * fires `appinstalled` only when the install is fully done.
  */
 const askBrowser = async (): Promise<boolean | null> => {
+  if (!isAndroid()) return null;
   const nav = window.navigator as any;
   if (typeof nav.getInstalledRelatedApps !== 'function') return null;
   try {
@@ -93,7 +99,7 @@ export async function refreshInstallState() {
 
   if (standalone()) {
     writeFlag();
-    set({ installed: true, standalone: true });
+    set({ installed: true, standalone: true, installing: false });
     return;
   }
 
@@ -102,7 +108,7 @@ export async function refreshInstallState() {
 
   if (answer) {
     writeFlag();
-    set({ installed: true, standalone: false });
+    set({ installed: true, standalone: false, installing: false });
   } else {
     // Chrome says the app is not on this device: the saved flag is stale.
     clearFlag();
@@ -135,6 +141,14 @@ function boot() {
 
   window.addEventListener('appinstalled', () => {
     deferred = null;
+    if (isAndroid() && typeof (window.navigator as any).getInstalledRelatedApps === 'function') {
+      // Android Chrome fires this when the user taps Install, before the app is
+      // on the phone. Keep "Installing…" and ask the browser until it confirms.
+      set({ canInstall: false, installing: true });
+      watchInstall();
+      return;
+    }
+    // Desktop Chrome: this event fires when the install is fully done.
     writeFlag();
     set({ installed: true, canInstall: false, installing: false });
   });
@@ -174,8 +188,9 @@ function watchInstall() {
 
 /**
  * Open Chrome's own install box and report what the user chose. A real finish
- * comes only from Chrome: the `appinstalled` event or the browser's answer to
- * `getInstalledRelatedApps()`. Nothing here marks the app as installed.
+ * comes only from Chrome: the `appinstalled` event (desktop) or the browser's
+ * answer to `getInstalledRelatedApps()` (Android, after the app is really on
+ * the device). Nothing here marks the app as installed.
  */
 export async function installApp(): Promise<InstallOutcome> {
   const promptEvent = deferred;
@@ -190,11 +205,13 @@ export async function installApp(): Promise<InstallOutcome> {
   } catch {
     // The prompt is gone or Chrome refused it.
   }
-  set({ canInstall: false, installing: false });
+  set({ canInstall: false });
   if (outcome === 'accepted') {
-    // The finish is real: Chrome fires `appinstalled` or answers the query.
+    // Stay in "Installing…" and wait for the real finish signal.
+    set({ installing: true });
     watchInstall();
   } else {
+    set({ installing: false });
     // Dismissed: ask Chrome again so the button matches the real state.
     void refreshInstallState();
   }
