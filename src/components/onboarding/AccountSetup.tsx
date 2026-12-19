@@ -4,14 +4,14 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithRedirect,
+  signInWithPopup,
   updateProfile,
 } from 'firebase/auth';
 import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, Plus, X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
 import { auth } from '../../lib/firebase';
-import { saveAccount } from '../../lib/account';
+import { readAccount, saveAccount } from '../../lib/account';
 import { saveSettings } from '../../lib/repo';
 import { parseMoney } from '../../lib/money';
 import { classFeeKey, readClassFees, saveClassFees } from '../../lib/classFees';
@@ -299,9 +299,34 @@ export function AccountSetup({
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      // Same page, no popup: the tab goes to Google and comes back to this
-      // site. Entry finishes the sign-in and opens the dashboard.
-      await signInWithRedirect(auth, provider);
+      // A popup keeps the sign-in on this page, so there is no redirect state
+      // to lose and no "missing initial state" error. The account note is
+      // saved here and the dashboard opens straight after.
+      const credential = await signInWithPopup(auth, provider);
+      const user = credential.user;
+      if (authFirst || welcome) {
+        // Sign in first, details come later: save only the account note.
+        const existing = readAccount();
+        saveAccount({
+          uid: user.uid,
+          email: user.email ?? '',
+          name: user.displayName || existing?.name || 'Teacher',
+          institute: existing?.institute ?? '',
+          createdAt: existing?.createdAt ?? Date.now(),
+        });
+        setBusy(null);
+        onDone();
+      } else {
+        setBusy(null);
+        await finish(
+          {
+            uid: user.uid,
+            email: user.email ?? '',
+            name: user.displayName ?? values.tutor.trim() ?? 'Teacher',
+          },
+          true,
+        );
+      }
     } catch (error) {
       setProjectProblem(isProjectProblem(error));
       setProblem(explain(error));
