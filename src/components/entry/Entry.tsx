@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import { getRedirectResult } from 'firebase/auth';
 import { AccountSetup } from '../onboarding/AccountSetup';
 import { resolveSession } from '../../lib/session';
+import { auth } from '../../lib/firebase';
+import { readAccount, saveAccount } from '../../lib/account';
 
 type Stage = 'splash' | 'hero' | 'welcome';
 
@@ -25,6 +28,41 @@ export default function Entry() {
     const timer = window.setTimeout(() => setSplashDone(true), SPLASH_MS);
     return () => window.clearTimeout(timer);
   }, []);
+
+  // Back from Google's sign-in page: save the account note and open the
+  // dashboard. Entry is the page the sign-in leaves from, so it is the page
+  // the teacher comes back to.
+  useEffect(() => {
+    const instance = auth;
+    if (!instance) return;
+    let active = true;
+    void getRedirectResult(instance)
+      .then((result) => {
+        if (!active) return;
+        const user = result?.user;
+        if (!user) return;
+        const existing = readAccount();
+        saveAccount({
+          uid: user.uid,
+          email: user.email ?? '',
+          name: user.displayName || existing?.name || 'Teacher',
+          institute: existing?.institute ?? '',
+          createdAt: existing?.createdAt ?? Date.now(),
+        });
+        try {
+          window.localStorage.setItem('recult:celebrate-home', '1');
+        } catch {
+          // Celebration is cosmetic; missing storage is fine.
+        }
+        navigate('/app', { replace: true });
+      })
+      .catch(() => {
+        // A failed redirect result leaves the teacher on the welcome screen.
+      });
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   useEffect(() => {
     let active = true;

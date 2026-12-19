@@ -4,7 +4,7 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithPopup,
+  signInWithRedirect,
   updateProfile,
 } from 'firebase/auth';
 import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, Plus, X } from 'lucide-react';
@@ -299,9 +299,9 @@ export function AccountSetup({
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      const credential = await signInWithPopup(auth, provider);
-      const name = credential.user.displayName || values.tutor.trim() || 'Teacher';
-      await finish({ uid: credential.user.uid, email: credential.user.email ?? '', name }, true);
+      // Same page, no popup: the tab goes to Google and comes back to this
+      // site. Entry finishes the sign-in and opens the dashboard.
+      await signInWithRedirect(auth, provider);
     } catch (error) {
       setProjectProblem(isProjectProblem(error));
       setProblem(explain(error));

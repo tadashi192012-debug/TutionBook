@@ -73,8 +73,8 @@ const COPY = {
     installing: 'Installing…',
     done: 'Check your home screen',
     useBrowser: 'ব্রাউজারে ব্যবহার করুন',
-    trustedA: 'বিশ্বস্ত',
-    trustedB: 'প্রকৃত শিক্ষক।',
+    trustedA: 'Trusted by',
+    trustedB: 'Real teachers.',
     why: 'কেন TuitionBook?',
     everything: ['যা দরকার সব আছে।', 'বাড়তি কিছু নেই।'],
     features: [
@@ -298,7 +298,7 @@ export default function Install() {
         shown ? 'opacity-100' : 'opacity-0',
       )}
     >
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 pb-0 pt-4 sm:px-7 sm:pt-6 lg:max-w-[1160px] lg:px-8">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 pb-0 pt-[max(4px,env(safe-area-inset-top))] sm:px-7 sm:pt-2 lg:max-w-[1160px] lg:px-8 lg:pt-3">
         {/* Top bar: logo, language switch, menu */}
         <header className="relative z-40 -mx-3.5 flex items-center justify-between gap-3 sm:mx-0">
           {/* The real logo with its "for smart teachers" line, larger now */}
