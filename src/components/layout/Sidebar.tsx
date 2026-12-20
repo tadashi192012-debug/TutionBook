@@ -4,7 +4,7 @@ import { Check, ClipboardList, DatabaseBackup, Download, Home, Plus, X } from 'l
 import clsx from 'clsx';
 import { NAV_ITEMS } from './nav';
 import { AddClassModal, BatchModal } from '../classes/QuickAddModals';
-import { installApp, usePwaInstall } from '../../hooks/usePwaInstall';
+import { requestInstall, usePwaInstall } from '../../hooks/usePwaInstall';
 
 /**
  * Fallback only: the panel normally leaves on its own `animationend` (300ms).
@@ -123,7 +123,7 @@ function SidebarContent({
 }: SidebarContentProps) {
   const [addClassOpen, setAddClassOpen] = useState(false);
   const [addBatchOpen, setAddBatchOpen] = useState(false);
-  const { canInstall, installed, standalone, installing } = usePwaInstall();
+  const { installed, standalone, installing } = usePwaInstall();
 
   return (
     <>
@@ -208,7 +208,7 @@ function SidebarContent({
 
         <NavList onNavigate={onNavigate} />
 
-        <div className="shrink-0 space-y-2.5 border-t border-line p-3">
+        <div className="shrink-0 space-y-2.5 border-t border-line px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
           {/* Website only: the install button, its animation, and the
               "installed" note. Inside the installed window none of it shows. */}
           {!standalone && installing ? (
@@ -223,17 +223,6 @@ function SidebarContent({
               />
               Installing…
             </div>
-          ) : !standalone && canInstall && !installed ? (
-            <button
-              type="button"
-              onClick={installApp}
-              className="tap flex h-10 w-full items-center justify-center gap-2 rounded-full border border-brand/30 bg-brand px-3 text-[13px] font-semibold text-[#04231b] shadow-[0_8px_20px_-12px_rgba(16,191,160,0.6)] hover:bg-brand-dark"
-              aria-label="Install app"
-              title="Install app"
-            >
-              <Download className="size-4" aria-hidden />
-              Download app
-            </button>
           ) : !standalone && installed ? (
             <div
               role="status"
@@ -242,6 +231,17 @@ function SidebarContent({
               <Check className="size-4" aria-hidden />
               App installed
             </div>
+          ) : !standalone ? (
+            <button
+              type="button"
+              onClick={() => void requestInstall()}
+              className="tap flex h-10 w-full items-center justify-center gap-2 rounded-full border border-brand/30 bg-brand px-3 text-[13px] font-semibold text-[#04231b] shadow-[0_8px_20px_-12px_rgba(16,191,160,0.6)] hover:bg-brand-dark"
+              aria-label="Install app"
+              title="Install app"
+            >
+              <Download className="size-4" aria-hidden />
+              Download app
+            </button>
           ) : null}
           <NavLink
             to="/backup"
@@ -344,7 +344,7 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
       />
       <aside
         className={clsx(
-          'glass-strong absolute inset-y-0 left-0 flex h-full w-[280px] max-w-[80vw] flex-col border-r border-line bg-surface/85',
+          'glass-strong absolute inset-y-0 left-0 flex h-full w-[280px] max-w-[80vw] flex-col border-r border-line bg-surface/85 pt-[env(safe-area-inset-top)]',
           'shadow-[0_32px_90px_-40px_rgba(9,61,45,0.5)] will-change-transform',
           closing ? 'drawer-panel-out' : 'drawer-panel-in',
         )}

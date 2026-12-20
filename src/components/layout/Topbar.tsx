@@ -24,7 +24,7 @@ export function Topbar({
   // The top bar is a thick pane of glass: the canopy shows through it, but
   // blurred hard and lit along the top edge, so it reads as a bar again.
   return (
-    <header className="glass-bar sticky top-0 z-20 border-b print:hidden">
+    <header className="glass-bar sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] print:hidden">
       <div className="mx-auto flex h-15 w-full max-w-[1500px] min-w-0 items-center gap-0 px-3 pb-1 pt-2 sm:px-5">
         <button
           type="button"

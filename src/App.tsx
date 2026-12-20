@@ -24,6 +24,9 @@ const ExamResults = lazy(() => import('./pages/ExamResults'));
 const TuitionProfile = lazy(() => import('./pages/TuitionProfile'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
 const Install = lazy(() => import('./pages/Install'));
+const InstallGuide = lazy(() =>
+  import('./components/install/InstallGuide').then((module) => ({ default: module.InstallGuide })),
+);
 import Entry, { Splash, SPLASH_MS } from './components/entry/Entry';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { resolveSession } from './lib/session';
@@ -158,7 +161,7 @@ function AppShell() {
         {setupOpen ? null : (
           <Topbar onOpenNav={() => setNavOpen(true)} menuHiddenOnDesktop />
         )}
-        <main className="mx-auto w-full max-w-[1180px] px-3 pb-12 pt-3 sm:px-5 sm:pt-4 md:px-8 print:max-w-none print:p-0">
+        <main className="mx-auto w-full max-w-[1180px] px-3 pb-[max(48px,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-4 md:px-8 print:max-w-none print:p-0">
           <div key={location.pathname} className="page-in">
             <Suspense fallback={<PageSkeleton />}>
             <Routes>
@@ -193,6 +196,23 @@ function AppShell() {
         </main>
       </div>
     </div>
+  );
+}
+
+/** Load the install guide only after the first click, then keep it for animations. */
+function InstallGuideHost() {
+  const { guideOpen } = usePwaInstall();
+  const [mounted, setMounted] = useState(guideOpen);
+
+  useEffect(() => {
+    if (guideOpen) setMounted(true);
+  }, [guideOpen]);
+
+  if (!mounted) return null;
+  return (
+    <Suspense fallback={null}>
+      <InstallGuide />
+    </Suspense>
   );
 }
 
@@ -254,6 +274,7 @@ export default function App() {
         <Route path="/download" element={<Install />} />
         <Route path="*" element={<RootRoutes />} />
       </Routes>
+      <InstallGuideHost />
       </Suspense>
     </ErrorBoundary>
   );

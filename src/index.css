@@ -361,6 +361,106 @@
     animation: overlay-out 0.3s ease-in both;
   }
 
+  /* Install guide modal: rises like a native bottom sheet, then fades out. */
+  .install-sheet-in {
+    animation: install-sheet-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .install-sheet-out {
+    animation: install-sheet-out 0.24s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  .install-step {
+    animation: install-step-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .install-icon-in {
+    animation: install-icon-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .install-progress {
+    transform-origin: left center;
+    animation: install-progress 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: 0.18s;
+  }
+
+  /* Install guide visuals: tiny live demos that show the real tap. */
+  .guide-pulse {
+    animation: guide-pulse 2.4s ease-in-out infinite;
+    animation-delay: var(--gd, 0.5s);
+  }
+  .guide-glow {
+    animation: guide-glow 2.4s ease-in-out infinite;
+    animation-delay: var(--gd, 0.5s);
+  }
+  .guide-nudge {
+    animation: guide-nudge 2.4s ease-in-out infinite;
+    animation-delay: var(--gd, 0.5s);
+  }
+  .guide-blink {
+    animation: guide-blink 1.6s ease-in-out infinite;
+  }
+  .guide-toggle-knob {
+    transform: translateX(10px);
+    animation: guide-toggle 2.6s ease-in-out infinite;
+    animation-delay: var(--gd, 0.5s);
+  }
+  .guide-drop {
+    animation: guide-drop 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation-delay: var(--gd, 0.5s);
+  }
+  .guide-window {
+    animation: guide-window 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation-delay: var(--gd, 0.5s);
+  }
+  .guide-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .guide-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent 15%,
+      rgba(255, 255, 255, 0.7) 50%,
+      transparent 85%
+    );
+    transform: translateX(-120%);
+    animation: guide-shimmer 2.6s ease-in-out infinite;
+    animation-delay: var(--gd, 0.5s);
+  }
+  .guide-tap {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    z-index: 5;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
+    background: radial-gradient(
+      circle at 35% 30%,
+      rgba(255, 255, 255, 0.95),
+      rgba(255, 255, 255, 0.55) 60%,
+      rgba(16, 191, 160, 0.4)
+    );
+    box-shadow: 0 2px 6px rgba(9, 61, 45, 0.3), inset 0 0 0 3px rgba(16, 191, 160, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    animation: guide-tap 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation-delay: var(--gd, 0.6s);
+  }
+  .guide-tap::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    border: 2px solid rgba(16, 191, 160, 0.65);
+    opacity: 0;
+    animation: guide-ripple 2.6s ease-out infinite;
+    animation-delay: var(--gd, 0.6s);
+  }
+
   /* Month label swaps direction with the arrow that was pressed. */
   .month-slide-next {
     animation: month-slide-next 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -433,6 +533,219 @@
   .drawer-right-out {
     animation: drawer-right-out 0.35s cubic-bezier(0.4, 0, 1, 1) both;
     will-change: transform;
+  }
+}
+
+@keyframes install-sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 44px, 0) scale(0.96);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes install-sheet-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.97);
+  }
+}
+
+@keyframes install-step-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes install-icon-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes install-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes guide-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes guide-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 191, 160, 0);
+  }
+  35% {
+    box-shadow: 0 0 0 4px rgba(16, 191, 160, 0.3);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(16, 191, 160, 0);
+  }
+}
+
+@keyframes guide-nudge {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  45% {
+    transform: translate3d(2px, -2px, 0);
+  }
+  65% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes guide-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes guide-toggle {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  42%,
+  84% {
+    transform: translateX(10px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes guide-drop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.05);
+  }
+  44%,
+  86% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.96);
+  }
+}
+
+@keyframes guide-window {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.86);
+  }
+  32%,
+  86% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.94);
+  }
+}
+
+@keyframes guide-shimmer {
+  0% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+  10% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(150%);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translateX(150%);
+  }
+}
+
+@keyframes guide-tap {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate3d(7px, 8px, 0) scale(0.8);
+  }
+  10% {
+    opacity: 1;
+    transform: translate3d(2px, 2px, 0) scale(1);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.72);
+  }
+  34% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.78);
+  }
+  48%,
+  70% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+}
+
+@keyframes guide-ripple {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  24% {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  52%,
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
   }
 }
 
@@ -639,6 +952,21 @@
   .sheet-out,
   .overlay-in,
   .overlay-out,
+  .install-sheet-in,
+  .install-sheet-out,
+  .install-step,
+  .install-icon-in,
+  .install-progress,
+  .guide-pulse,
+  .guide-glow,
+  .guide-nudge,
+  .guide-blink,
+  .guide-toggle-knob,
+  .guide-drop,
+  .guide-window,
+  .guide-tap,
+  .guide-shimmer::after,
+  .guide-tap::after,
   .month-slide-next,
   .month-slide-prev,
   .soft-pulse,

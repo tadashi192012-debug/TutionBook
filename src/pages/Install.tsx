@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { installApp, usePwaInstall } from '../hooks/usePwaInstall';
+import { requestInstall, usePwaInstall } from '../hooks/usePwaInstall';
 
 /** How long the full screen fades out or in. */
 const FADE_MS = 280;
@@ -234,9 +234,10 @@ export default function Install() {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  // Chrome says the app is on the device: show the done label.
+  // The browser says the app is on the device: show the done label.
   useEffect(() => {
     if (installed) setPhase('done');
+    else setPhase((current) => (current === 'done' ? 'idle' : current));
   }, [installed]);
 
   // The wait ended without a real install (for example Chrome could not finish):
@@ -285,9 +286,10 @@ export default function Install() {
     if (phase !== 'idle') return;
     setMenuOpen(false);
     setPhase('installing');
-    // Open Chrome's own install box. Only Chrome can say the install is done:
-    // if the user closes the box, the button goes back to "Install for free".
-    const outcome = await installApp().catch(() => 'dismissed' as const);
+    // Native browser prompt when offered; otherwise the right install guide.
+    // Only the browser can say the install is done: if the user closes the
+    // prompt, the button goes back to "Install for free".
+    const outcome = await requestInstall().catch(() => 'dismissed' as const);
     if (outcome !== 'accepted') {
       setPhase((current) => (current === 'installing' ? 'idle' : current));
     }

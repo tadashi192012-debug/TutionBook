@@ -1,14 +1,15 @@
 /* TuitionBook service worker: offline-first app shell. */
-const CACHE_NAME = 'tuitionbook-v30';
+const CACHE_NAME = 'tuitionbook-v32';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icon-192.png?v=8',
-  '/icon-512.png?v=8',
-  '/icon-maskable-192.png?v=8',
-  '/icon-maskable-512.png?v=8',
-  '/favicon.png?v=8',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon-maskable-192.png',
+  '/icon-maskable-512.png',
+  '/apple-touch-icon.png',
+  '/favicon.png',
   '/logo-loading.webp',
   '/logo-topbar.webp',
   '/landing/hero-wide.webp',
