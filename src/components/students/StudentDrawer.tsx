@@ -46,6 +46,7 @@ interface HistoryMonth {
 export function StudentDrawer({
   studentId,
   month,
+  focusReminder = false,
   onClose,
   onEdit,
   onRecordPayment,
@@ -53,6 +54,8 @@ export function StudentDrawer({
 }: {
   studentId: string | null;
   month: string;
+  /** Scroll straight to the send-message box when the drawer opens. */
+  focusReminder?: boolean;
   onClose: () => void;
   onEdit: (student: Student) => void;
   onRecordPayment: (studentId: string) => void;
@@ -201,6 +204,16 @@ export function StudentDrawer({
       }),
     );
   }, [student, className, month, totalOutstanding, settings, language]);
+
+  // Wait for the drawer to slide in and the message box to render, then jump
+  // to it, so the reminder is sent from this exact box.
+  useEffect(() => {
+    if (!focusReminder || !studentId || !student) return;
+    const timer = window.setTimeout(() => {
+      reminderRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [focusReminder, studentId, student]);
 
   if (!studentId) return null;
 
