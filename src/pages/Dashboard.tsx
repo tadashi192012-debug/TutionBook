@@ -642,11 +642,11 @@ export default function Dashboard() {
                 }}
                 className="edge cursor-pointer rounded-2xl border border-line bg-surface/80 px-3.5 py-3 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.14)] transition-colors duration-200 hover:border-brand/35 hover:bg-white focus-visible:border-brand/50 focus-visible:outline-none"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex min-h-[32px] items-start justify-between gap-2">
                   <span className="min-w-0 truncate font-display text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">
                     {row.student.name}
                   </span>
-                  <span className="shrink-0 text-right">
+                  <span className="flex min-h-[32px] shrink-0 flex-col items-end justify-start text-right">
                     <span
                       className={clsx(
                         'num block whitespace-nowrap text-[16px] font-bold leading-tight tracking-[-0.01em]',
@@ -661,16 +661,19 @@ export default function Dashboard() {
                             ? `${formatMoney(dueTotal)} Due`
                             : 'No fee yet'}
                     </span>
-                    {unpaidLabel ? (
-                      <span className="mt-0.5 block whitespace-nowrap text-[11.5px] font-medium leading-tight text-danger/85">
-                        {unpaidLabel}
-                      </span>
-                    ) : null}
+                    <span className="mt-0.5 block min-h-[13px] whitespace-nowrap text-[11.5px] font-medium leading-tight text-danger/85">
+                      {unpaidLabel || '\u00A0'}
+                    </span>
                   </span>
                 </div>
 
-                <div className="mt-1 flex items-center gap-2 text-[13px] text-ink-soft">
-                  {classShort ? <span>Class: {classShort}</span> : null}
+                <div className="mt-0.5 flex items-center gap-2 text-[13px] text-ink-soft">
+                  {classShort ? (
+                    <span>
+                      Class:{' '}
+                      <span className="font-bold text-brand">{classShort}</span>
+                    </span>
+                  ) : null}
                   {classShort && hasBatch ? (
                     <span className="h-3.5 w-px bg-line-strong" aria-hidden />
                   ) : null}
@@ -748,10 +751,9 @@ export default function Dashboard() {
                     }}
                     aria-label={`More for ${row.student.name}`}
                     title="More"
-                    className="tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-surface text-ink-soft transition-colors duration-200 hover:border-brand/40 hover:text-brand"
+                    className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition-colors duration-200 hover:border-brand/40 hover:text-brand"
                   >
-                    <span className="truncate">More</span>
-                    <ChevronRight className="size-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
+                    <ChevronRight className="size-4 shrink-0" strokeWidth={2.5} aria-hidden />
                   </button>
                 </div>
               </li>
