@@ -14,7 +14,6 @@ import {
   ChevronDown,
   ChevronRight,
   Plus,
-  RefreshCw,
   Search,
   Users,
   X,
@@ -115,13 +114,6 @@ export default function Dashboard() {
   const [feeAmount, setFeeAmount] = useState('');
   const [feeBusy, setFeeBusy] = useState(false);
 
-  // Pull-to-refresh: re-reads only the student rows from the device database.
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [pull, setPull] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
-  const pullRef = useRef(0);
-  const refreshTimer = useRef<number | null>(null);
-
   const data = useLiveQuery(async () => {
     const [students, classes, batches, invoices, payments] = await Promise.all([
       db.students.toArray(),
@@ -131,91 +123,6 @@ export default function Dashboard() {
       db.payments.toArray(),
     ]);
     return { students, classes, batches, invoices, payments };
-  }, [refreshTick]);
-
-  /**
-   * The app's own pull-to-refresh. The browser's own one is switched off in CSS
-   * (overscroll-behavior). Pulling down at the top of the page brings a small
-   * brand-coloured refresh button down below the search box; past the
-   * threshold it refreshes the student rows only.
-   */
-  useEffect(() => {
-    const MAX = 72;
-    const THRESHOLD = 50;
-    const RESIST = 0.42;
-    let startX = 0;
-    let startY = 0;
-    let tracking = false;
-    let pulling = false;
-    let busy = false;
-
-    const onStart = (event: TouchEvent) => {
-      if (busy || event.touches.length !== 1) return;
-      if (window.scrollY > 0) return;
-      const touch = event.touches[0];
-      startX = touch.clientX;
-      startY = touch.clientY;
-      tracking = true;
-      pulling = false;
-    };
-
-    const onMove = (event: TouchEvent) => {
-      if (!tracking) return;
-      if (window.scrollY > 0 && !pulling) {
-        tracking = false;
-        return;
-      }
-      const touch = event.touches[0];
-      const dx = touch.clientX - startX;
-      const dy = touch.clientY - startY;
-      if (!pulling) {
-        if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) {
-          tracking = false;
-          return;
-        }
-        pulling = true;
-      }
-      if (event.cancelable) event.preventDefault();
-      const distance = Math.min(MAX, dy * RESIST);
-      pullRef.current = distance;
-      setPull(distance);
-    };
-
-    const onEnd = () => {
-      if (!tracking) return;
-      tracking = false;
-      if (!pulling) return;
-      pulling = false;
-      if (pullRef.current >= THRESHOLD) {
-        busy = true;
-        pullRef.current = THRESHOLD;
-        setPull(THRESHOLD);
-        setRefreshing(true);
-        // Re-run the live query: the student rows are read fresh.
-        setRefreshTick((tick) => tick + 1);
-        refreshTimer.current = window.setTimeout(() => {
-          busy = false;
-          setRefreshing(false);
-          pullRef.current = 0;
-          setPull(0);
-        }, 650);
-      } else {
-        pullRef.current = 0;
-        setPull(0);
-      }
-    };
-
-    window.addEventListener('touchstart', onStart, { passive: true });
-    window.addEventListener('touchmove', onMove, { passive: false });
-    window.addEventListener('touchend', onEnd);
-    window.addEventListener('touchcancel', onEnd);
-    return () => {
-      window.removeEventListener('touchstart', onStart);
-      window.removeEventListener('touchmove', onMove);
-      window.removeEventListener('touchend', onEnd);
-      window.removeEventListener('touchcancel', onEnd);
-      if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
-    };
   }, []);
 
   // The board only mounts once the live query has data, so the observer starts
@@ -599,40 +506,6 @@ export default function Dashboard() {
           ))}
         </ChipSelect>
       </div>
-      </div>
-
-      {/* Pull-to-refresh indicator: sits just below the search box, in the
-          brand colour. It follows the finger, then spins while rows reload. */}
-      <div
-        className="overflow-hidden"
-        style={{
-          height: refreshing ? 44 : pull,
-          transition: pull > 0 && !refreshing ? 'none' : 'height 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
-        aria-hidden={pull === 0 && !refreshing}
-      >
-        <div className="flex h-11 items-center justify-center">
-          <span
-            className="grid size-8 place-items-center rounded-full border border-brand/35 bg-brand-soft text-brand shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_8px_20px_-12px_rgba(16,191,160,0.9)]"
-          >
-            <RefreshCw
-              className={clsx('size-4', refreshing && 'animate-spin')}
-              strokeWidth={2.4}
-              style={
-                refreshing
-                  ? undefined
-                  : {
-                      transform: `rotate(${Math.round(pull * 5)}deg)`,
-                      opacity: Math.min(1, 0.35 + pull / 50),
-                    }
-              }
-              aria-hidden
-            />
-          </span>
-          <span className="sr-only" role="status">
-            {refreshing ? 'Refreshing student rows' : 'Pull down to refresh students'}
-          </span>
-        </div>
       </div>
 
       <div className="px-3 pb-2 sm:px-[26px] md:px-8">
