@@ -28,6 +28,8 @@ export interface StudentRow {
   status: PaymentStatus;
   /** Money still owed from months before the selected one. */
   previousDue: number;
+  /** How many months up to the selected one still have a due. */
+  unpaidMonths: number;
   lifetimeBalance: number;
   monthPayments: Payment[];
 }
@@ -99,6 +101,16 @@ export function buildStudentRows({
         }, 0) * 100,
       ) / 100;
 
+    // Old months still owed before the selected one, plus this month when it
+    // is not fully paid. This drives the "2 months unpaid" line on a row.
+    let unpaidMonths = 0;
+    for (const row of studentInvoices) {
+      if (row.month >= month) continue;
+      const paid = paidByInvoice.get(row.id) ?? 0;
+      if (row.amountDue - paid > 0.5) unpaidMonths += 1;
+    }
+    if (fee.balance > 0.5) unpaidMonths += 1;
+
     return {
       student,
       className: student.classId ? classNames.get(student.classId) ?? '—' : '—',
@@ -109,6 +121,7 @@ export function buildStudentRows({
       balance: fee.balance,
       status: fee.status,
       previousDue,
+      unpaidMonths,
       lifetimeBalance: outstandingBalance(studentInvoices, payments),
       monthPayments,
     };

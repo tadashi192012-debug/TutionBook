@@ -122,8 +122,7 @@ let promptBusy = false;
 /** Calls waiting for a late beforeinstallprompt event (install tap race). */
 let promptWaiters: Array<(ok: boolean) => void> = [];
 /** The browser fired appinstalled, so the install was accepted. */
-let installEventSeen = false;
-let poll: number | null = null;
+let installFallback: number | null = null;
 let booted = false;
 const listeners = new Set<() => void>();
 
@@ -215,7 +214,8 @@ const isStandaloneMode = () => {
     window.matchMedia('(display-mode: standalone)').matches ||
     window.matchMedia('(display-mode: fullscreen)').matches ||
     window.matchMedia('(display-mode: minimal-ui)').matches ||
-    nav.standalone === true
+    nav.standalone === true ||
+    document.referrer.startsWith('android-app://')
   );
 };
 
@@ -242,12 +242,6 @@ const clearFlag = () => {
     // Nothing to clear.
   }
 };
-
-/** A browser that can answer "is the app installed on this device?" */
-const canAskBrowser = () =>
-  state.platform.isAndroid &&
-  typeof (window.navigator as Navigator & { getInstalledRelatedApps?: unknown })
-    .getInstalledRelatedApps === 'function';
 
 /** Platforms that have a manual path when the native prompt is not offered. */
 const hasManualInstall = (platform: DeviceInfo) => {
@@ -308,39 +302,16 @@ function waitForPrompt(timeoutMs: number): Promise<boolean> {
   });
 }
 
-function stopPoll() {
-  if (poll !== null) {
-    window.clearInterval(poll);
-    poll = null;
-  }
-}
-
-/**
- * Ask the browser itself whether the app is on this device.
- * `null` means the browser cannot answer (Firefox, Safari, desktop, or a
- * refused call), so the saved flag stays the best guess. On Android Chrome
- * this reads the manifest's `related_applications` entry, so it answers true
- * only after the app is really installed.
- */
-async function askBrowser(): Promise<boolean | null> {
-  if (typeof window === 'undefined' || !state.platform.isAndroid) return null;
-  const nav = window.navigator as Navigator & {
-    getInstalledRelatedApps?: () => Promise<unknown[]>;
-  };
-  if (typeof nav.getInstalledRelatedApps !== 'function') return null;
-  try {
-    const apps = await nav.getInstalledRelatedApps();
-    if (!Array.isArray(apps)) return null;
-    return apps.length > 0;
-  } catch {
-    return null;
+function stopInstallFallback() {
+  if (installFallback !== null) {
+    window.clearTimeout(installFallback);
+    installFallback = null;
   }
 }
 
 function markInstalled(standaloneNow: boolean, justInstalled: boolean) {
   writeFlag();
-  stopPoll();
-  installEventSeen = false;
+  stopInstallFallback();
   deferred = null;
   if (typeof window !== 'undefined') {
     (window as InstallWindow).__tbInstallPrompt = null;
@@ -356,28 +327,22 @@ function markInstalled(standaloneNow: boolean, justInstalled: boolean) {
   });
 }
 
-/** Re-read the real state: installed window, or the browser's answer. */
+/**
+ * Re-read the real state: an installed window counts as installed. In a
+ * browser tab the saved flag stays the answer. The flag is set by the real
+ * `appinstalled` event, and the browser clears it by sending
+ * `beforeinstallprompt` again (the browser only offers that while the app is
+ * not installed).
+ */
 export async function refreshInstallState() {
   if (typeof window === 'undefined') return;
 
-  const standaloneNow = isStandaloneMode();
-  if (standaloneNow) {
+  if (isStandaloneMode()) {
     markInstalled(true, !state.installed);
     return;
   }
 
   if (state.standalone) update({ standalone: false });
-
-  const answer = await askBrowser();
-  if (answer === null) return;
-
-  if (answer) {
-    markInstalled(false, !state.installed);
-  } else {
-    // Chrome says the app is not on this device: the saved flag is stale.
-    clearFlag();
-    update({ installed: false, standalone: false, justInstalled: false });
-  }
 }
 
 /** Take the browser's real install event and keep it until the user clicks. */
@@ -402,46 +367,9 @@ function capturePrompt(event: BeforeInstallPromptEvent) {
 }
 
 function onAppInstalled() {
-  installEventSeen = true;
   deferred = null;
   (window as InstallWindow).__tbInstallPrompt = null;
-
-  if (canAskBrowser()) {
-    // Android Chrome can fire this when the user taps Install, before the app
-    // is on the phone. Keep "Installing…" and ask the browser until it agrees.
-    update({ canInstall: false, installing: true, dismissed: false });
-    watchInstall();
-    return;
-  }
-
-  // Desktop Chromium: this event fires when the install is fully done.
   markInstalled(isStandaloneMode(), true);
-}
-
-/**
- * While the browser installs the app, ask it again and again if the app is on
- * the device. This is the real browser answer, not a timer.
- */
-function watchInstall() {
-  if (typeof window === 'undefined') return;
-  stopPoll();
-  const askable = canAskBrowser();
-  const maxTries = askable ? 24 : 15;
-  let tries = 0;
-  poll = window.setInterval(() => {
-    tries += 1;
-    void refreshInstallState().then(() => {
-      if (state.installed || tries >= maxTries) {
-        stopPoll();
-        if (!state.installed) {
-          // The browser already said the install succeeded: do not throw that
-          // away if getInstalledRelatedApps() cannot confirm it.
-          if (installEventSeen) markInstalled(isStandaloneMode(), true);
-          else update({ installing: false });
-        }
-      }
-    });
-  }, 1500);
 }
 
 function boot() {
@@ -510,8 +438,8 @@ function boot() {
 
 /**
  * Open the browser's own install box and report what the user chose.
- * A real finish comes only from the browser: the `appinstalled` event, or
- * `getInstalledRelatedApps()` on Android after the app is on the device.
+ * A real finish comes from the browser's `appinstalled` event. A short
+ * fallback timer covers browsers that do not send that event.
  */
 export async function installApp(): Promise<InstallOutcome> {
   if (typeof window === 'undefined') return 'unavailable';
@@ -522,7 +450,6 @@ export async function installApp(): Promise<InstallOutcome> {
   if (!promptEvent) return 'unavailable';
 
   promptBusy = true;
-  installEventSeen = false;
   deferred = null;
   (window as InstallWindow).__tbInstallPrompt = null;
   clearFlag();
@@ -540,7 +467,14 @@ export async function installApp(): Promise<InstallOutcome> {
     if (choice && choice.outcome === 'accepted') {
       if (!state.installed) {
         update({ canInstall: false, installing: true, dismissed: false });
-        watchInstall();
+        // The user accepted the browser prompt. `appinstalled` marks the app
+        // as installed at once; this fallback covers browsers that do not
+        // send that event.
+        stopInstallFallback();
+        installFallback = window.setTimeout(() => {
+          installFallback = null;
+          if (!state.installed) markInstalled(isStandaloneMode(), true);
+        }, 6000);
       }
       return 'accepted';
     }

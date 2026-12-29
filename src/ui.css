@@ -220,10 +220,12 @@
   }
 
   .glass-bar {
-    background-color: rgb(250 254 252 / 0.97);
-    background-image: linear-gradient(180deg, #ffffff, #f9fefb 54%, #ffffff);
+    /* Flat colour: exactly the same as the Android status bar (#fafefc). */
+    background-color: #fafefc;
+    background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    box-shadow: none;
   }
 }
 
