@@ -12,7 +12,7 @@ import { requestInstall, usePwaInstall } from '../../hooks/usePwaInstall';
  */
 const CLOSE_MS = 520;
 
-export function BrandMark({ className = 'h-8' }: { className?: string }) {
+export function BrandMark({ className = 'h-9' }: { className?: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <img

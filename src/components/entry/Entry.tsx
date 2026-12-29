@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
-import { getRedirectResult } from 'firebase/auth';
 import { AccountSetup } from '../onboarding/AccountSetup';
 import { resolveSession } from '../../lib/session';
-import { auth } from '../../lib/firebase';
 import { readAccount, saveAccount } from '../../lib/account';
+import { Splash, SPLASH_MS } from './Splash';
+
+export { Splash, SPLASH_MS };
 
 type Stage = 'splash' | 'hero' | 'welcome';
-
-/** The logo gets at least this long on screen, so it never flashes past. */
-export const SPLASH_MS = 1500;
 
 /**
  * The way into the app. The logo shows while the session is checked; a teacher
@@ -33,31 +31,37 @@ export default function Entry() {
   // dashboard. Entry is the page the sign-in leaves from, so it is the page
   // the teacher comes back to.
   useEffect(() => {
-    const instance = auth;
-    if (!instance) return;
     let active = true;
-    void getRedirectResult(instance)
-      .then((result) => {
-        if (!active) return;
-        const user = result?.user;
-        if (!user) return;
-        const existing = readAccount();
-        saveAccount({
-          uid: user.uid,
-          email: user.email ?? '',
-          name: user.displayName || existing?.name || 'Teacher',
-          institute: existing?.institute ?? '',
-          createdAt: existing?.createdAt ?? Date.now(),
-        });
-        try {
-          window.localStorage.setItem('recult:celebrate-home', '1');
-        } catch {
-          // Celebration is cosmetic; missing storage is fine.
-        }
-        navigate('/app', { replace: true });
+    // Firebase loads here only when this page opens, never on the first paint.
+    void Promise.all([import('firebase/auth'), import('../../lib/firebase')])
+      .then(([{ getRedirectResult }, { auth }]) => {
+        if (!active || !auth) return;
+        return getRedirectResult(auth)
+          .then((result) => {
+            if (!active) return;
+            const user = result?.user;
+            if (!user) return;
+            const existing = readAccount();
+            saveAccount({
+              uid: user.uid,
+              email: user.email ?? '',
+              name: user.displayName || existing?.name || 'Teacher',
+              institute: existing?.institute ?? '',
+              createdAt: existing?.createdAt ?? Date.now(),
+            });
+            try {
+              window.localStorage.setItem('recult:celebrate-home', '1');
+            } catch {
+              // Celebration is cosmetic; missing storage is fine.
+            }
+            navigate('/app', { replace: true });
+          })
+          .catch(() => {
+            // A failed redirect result leaves the teacher on the welcome screen.
+          });
       })
       .catch(() => {
-        // A failed redirect result leaves the teacher on the welcome screen.
+        // No Firebase SDK (offline first time): stay on the welcome screen.
       });
     return () => {
       active = false;
@@ -102,38 +106,6 @@ export default function Entry() {
   }
 
   return null;
-}
-
-/**
- * One loading screen for both the website and the installed app: the logo and
- * the sweep line, nothing else. The phone's own first launch image cannot be
- * changed by code, so this screen is made to look exactly like the one that
- * follows it.
- */
-export function Splash() {
-  return (
-    <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#f3fbf7] px-6">
-      <div className="splash-rise flex flex-col items-center text-center">
-        <img
-          src="/logo-loading.webp"
-          alt="TuitionBook"
-          width={640}
-          height={220}
-          loading="eager"
-          fetchPriority="high"
-          decoding="async"
-          className="h-auto w-[min(82vw,320px)]"
-        />
-      </div>
-
-      <span className="mt-10 h-[3px] w-36 overflow-hidden rounded-full bg-brand/15" aria-hidden>
-        <span className="splash-sweep block h-full w-1/2 rounded-full bg-brand" />
-      </span>
-      <span className="sr-only" role="status">
-        Checking your sign-in
-      </span>
-    </div>
-  );
 }
 
 /**

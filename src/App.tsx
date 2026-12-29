@@ -27,7 +27,8 @@ const Install = lazy(() => import('./pages/Install'));
 const InstallGuide = lazy(() =>
   import('./components/install/InstallGuide').then((module) => ({ default: module.InstallGuide })),
 );
-import Entry, { Splash, SPLASH_MS } from './components/entry/Entry';
+import { Splash, SPLASH_MS } from './components/entry/Splash';
+const Entry = lazy(() => import('./components/entry/Entry'));
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { resolveSession } from './lib/session';
 import { isPortalCode } from './lib/linkCode';
@@ -220,7 +221,13 @@ function RootGate() {
   const { standalone } = usePwaInstall();
   // The installed app never shows the landing page: it opens the river welcome
   // page, or the dashboard when the teacher is already signed in.
-  if (standalone) return <Entry />;
+  if (standalone) {
+    return (
+      <Suspense fallback={<Splash />}>
+        <Entry />
+      </Suspense>
+    );
+  }
   return <BrowserGate />;
 }
 
@@ -262,12 +269,26 @@ function BrowserGate() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+      <Suspense fallback={<Splash />}>
       <Routes>
         {/* Browser visitors see the install landing page; the PWA opens the app. */}
         <Route path="/" element={<RootGate />} />
-        <Route path="/login" element={<Entry />} />
-        <Route path="/pwahome" element={<Entry />} />
+        <Route
+          path="/login"
+          element={
+            <Suspense fallback={<Splash />}>
+              <Entry />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/pwahome"
+          element={
+            <Suspense fallback={<Splash />}>
+              <Entry />
+            </Suspense>
+          }
+        />
         {/* The old marketing page still exists, just no longer at the root. */}
         <Route path="/about" element={<Install />} />
         <Route path="/install" element={<Install />} />

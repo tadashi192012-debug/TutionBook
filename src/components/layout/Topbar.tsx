@@ -113,7 +113,7 @@ export function Topbar({
             src="/logo-topbar.webp"
             alt="TuitionBook"
             className={clsx(
-              'absolute right-0 h-8 w-auto max-w-[186px] shrink-0 object-contain transition-opacity duration-[320ms] ease-out sm:h-9 sm:max-w-[210px]',
+              'absolute right-0 h-9 w-auto max-w-[210px] shrink-0 object-contain transition-opacity duration-[320ms] ease-out sm:h-10 sm:max-w-[236px]',
               isHome ? 'pointer-events-none opacity-0' : 'opacity-100',
             )}
           />

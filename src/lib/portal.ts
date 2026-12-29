@@ -113,12 +113,46 @@ function writeLocalPortal(portal: Portal): void {
   }
 }
 
-/** The teaching details students see on the welcome screen and the form. */
+/** The portal a student opened before is kept on the device for offline use. */
+const STUDENT_KEY = 'recult:student-portal:v1:';
+
+function readCachedPortal(code: string): Portal | null {
+  try {
+    const raw = window.localStorage.getItem(STUDENT_KEY + code.toLowerCase());
+    if (!raw) return null;
+    return parsePortal(code, JSON.parse(raw) as Partial<Portal>);
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedPortal(portal: Portal): void {
+  try {
+    window.localStorage.setItem(STUDENT_KEY + portal.code.toLowerCase(), JSON.stringify(portal));
+  } catch {
+    // A blocked store only means the page needs the internet next time.
+  }
+}
+
+/**
+ * The teaching details students see on the welcome screen and the form.
+ * The first answer is saved on the device, so the student form opens and
+ * accepts registrations without the internet too.
+ */
 export async function fetchPortal(code: string): Promise<Portal | null> {
-  if (!firestore || !cloudReady) return null;
-  const snapshot = await getDoc(doc(firestore, 'portals', code.toLowerCase()));
-  if (!snapshot.exists()) return null;
-  return parsePortal(code, snapshot.data() as Partial<Portal>);
+  const cached = readCachedPortal(code);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return cached;
+  if (!firestore || !cloudReady) return cached;
+  try {
+    const snapshot = await getDoc(doc(firestore, 'portals', code.toLowerCase()));
+    if (!snapshot.exists()) return cached;
+    const portal = parsePortal(code, snapshot.data() as Partial<Portal>);
+    writeCachedPortal(portal);
+    return portal;
+  } catch (error) {
+    if (cached) return cached;
+    throw error;
+  }
 }
 
 /**
@@ -152,7 +186,9 @@ export async function ensurePortal(details: PortalDetails): Promise<Portal> {
   };
   writeLocalPortal(portal);
 
-  if (firestore) {
+  // Offline: the code and details stay on this device and sync on the next
+  // visit with the internet.
+  if (firestore && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
     await setDoc(
       doc(firestore, 'portals', portal.code),
       {

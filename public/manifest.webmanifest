@@ -7,16 +7,14 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#f3fbf7",
-  "theme_color": "#f3fbf7",
-  "related_applications": [
-    {
-      "platform": "webapp",
-      "url": "/manifest.webmanifest",
-      "id": "/"
-    }
-  ],
+  "theme_color": "#ffffff",
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "icons": [
     {
       "src": "/icon-192.png",

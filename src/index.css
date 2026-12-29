@@ -72,6 +72,9 @@
     color-scheme: light;
     background: var(--color-canvas);
     overflow-x: clip;
+    /* No browser pull-to-refresh: the app shows its own, below the search box. */
+    overscroll-behavior-y: contain;
+    overscroll-behavior-x: none;
   }
 
   body {
