@@ -28,6 +28,8 @@ export interface StudentRow {
   status: PaymentStatus;
   /** Money still owed from months before the selected one. */
   previousDue: number;
+  /** How many months up to the selected one are still not settled. */
+  unpaidMonths: number;
   lifetimeBalance: number;
   monthPayments: Payment[];
 }
@@ -99,6 +101,15 @@ export function buildStudentRows({
         }, 0) * 100,
       ) / 100;
 
+    // Months that still carry a due: stored records up to the selected month,
+    // plus the selected month itself when it has no record yet.
+    const unpaidMonths =
+      studentInvoices.reduce((count, row) => {
+        if (row.month > month) return count;
+        const unpaid = row.amountDue - (paidByInvoice.get(row.id) ?? 0);
+        return unpaid > 0.5 ? count + 1 : count;
+      }, 0) + (!storedInvoice && fee.balance > 0.5 ? 1 : 0);
+
     return {
       student,
       className: student.classId ? classNames.get(student.classId) ?? '—' : '—',
@@ -109,6 +120,7 @@ export function buildStudentRows({
       balance: fee.balance,
       status: fee.status,
       previousDue,
+      unpaidMonths,
       lifetimeBalance: outstandingBalance(studentInvoices, payments),
       monthPayments,
     };
