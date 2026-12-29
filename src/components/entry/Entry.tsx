@@ -203,7 +203,7 @@ function HeroStage({ onStart }: { onStart: () => void }) {
 function WelcomeStage({ onDone }: { onDone: () => void }) {
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto">
-      <div className="relative mx-auto flex min-h-full w-full max-w-[430px] flex-col px-6 pb-7 pt-11">
+      <div className="relative mx-auto flex min-h-full w-full max-w-[430px] flex-col px-6 pb-[max(28px,env(safe-area-inset-bottom))] pt-[max(44px,env(safe-area-inset-top))]">
         <AccountSetup welcome authFirst onDone={onDone} />
       </div>
     </div>

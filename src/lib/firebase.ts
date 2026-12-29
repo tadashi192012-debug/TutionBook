@@ -24,6 +24,9 @@ const config: FirebaseOptions = {
   measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || undefined,
 };
 
+/** Public web config, shared with the visit tracker's REST calls. */
+export const firebaseConfig = config;
+
 /** False only if the build was made without the Firebase values. */
 export const firebaseReady = Boolean(config.apiKey && config.authDomain && config.appId);
 
