@@ -9,11 +9,12 @@ import {
 } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  ArrowRight,
   Bell,
   CalendarDays,
   Check,
   ChevronDown,
-  ChevronRight,
+  Clock,
   Plus,
   Search,
   Users,
@@ -629,7 +630,7 @@ export default function Dashboard() {
           </button>
         </div>
       ) : (
-        <ul data-tour="students" className="stagger mt-2 space-y-2">
+        <ul data-tour="students" className="stagger mt-2 space-y-3">
           {filtered.map((row) => {
             const paid = isPaid(row);
             // Everything still owed — this month plus earlier ones — belongs on
@@ -638,16 +639,14 @@ export default function Dashboard() {
             const busy = busyId === row.student.id;
             const hasBatch = Boolean(row.student.batchId) && row.batchName !== '—';
             const openDrawer = () => setDrawerId(row.student.id);
-            const classText =
-              row.className === '—'
-                ? 'No class'
-                : `Class: ${shortLabel(row.className, /^class\s+/i)}`;
             const unpaidLabel =
               row.unpaidMonths > 0
                 ? `${row.unpaidMonths} month${row.unpaidMonths === 1 ? '' : 's'} unpaid`
-                : paid
-                  ? 'All clear'
-                  : 'This month unpaid';
+                : 'This month unpaid';
+            const classLabel =
+              row.className === '—'
+                ? 'No class'
+                : `Class ${shortLabel(row.className, /^class\s+/i)}`;
             return (
               <li
                 key={row.student.id}
@@ -657,53 +656,60 @@ export default function Dashboard() {
                 onClick={openDrawer}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
+                    if (event.target !== event.currentTarget) return;
                     event.preventDefault();
                     openDrawer();
                   }
                 }}
-                className="edge cursor-pointer rounded-2xl border border-line bg-surface/80 px-3.5 py-3 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.14)] transition-colors duration-200 hover:border-brand/35 hover:bg-white focus-visible:border-brand/50 focus-visible:outline-none"
+                className="edge cursor-pointer rounded-[24px] border border-[#e5ebe8] bg-white px-4 pb-3.5 pt-4 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.12)] transition-colors duration-200 hover:border-brand/35 focus-visible:border-brand/50 focus-visible:outline-none"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 truncate font-display text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink">
+                  <h3 className="min-w-0 truncate font-display text-[21px] font-extrabold leading-tight tracking-[-0.025em] text-[#111827]">
                     {row.student.name}
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span
-                      className={clsx(
-                        'num block whitespace-nowrap text-[13px] font-bold leading-tight',
-                        paid ? 'text-success' : 'text-danger',
-                      )}
-                    >
-                      {paid
-                        ? 'Clear this month'
-                        : dueTotal > 0.5
-                          ? `${formatMoney(dueTotal)} Due`
-                          : 'No fee yet'}
+                  </h3>
+                  {paid ? (
+                    <span className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-[#d9fbe7] pl-1.5 pr-3.5 text-[15px] font-bold leading-none text-[#118247]">
+                      <span
+                        className="grid size-[22px] shrink-0 place-items-center rounded-full bg-[#17a957] text-white"
+                        aria-hidden
+                      >
+                        <Check className="size-[14px]" strokeWidth={3.6} />
+                      </span>
+                      Paid
                     </span>
-                    <span
-                      className={clsx(
-                        'mt-0.5 block whitespace-nowrap text-[11.5px] font-medium leading-tight',
-                        paid && row.unpaidMonths > 0 ? 'text-danger/85' : 'text-muted',
-                      )}
-                    >
-                      {unpaidLabel}
+                  ) : (
+                    <span className="shrink-0 text-right">
+                      <span className="num block whitespace-nowrap text-[20px] font-extrabold leading-tight tracking-[-0.02em] text-[#ef2b2b]">
+                        {dueTotal > 0.5 ? `${formatMoney(dueTotal)} Due` : 'No fee yet'}
+                      </span>
+                      <span className="mt-1 flex items-center justify-end gap-1 whitespace-nowrap text-[12.5px] font-semibold leading-none text-[#475569]">
+                        <Clock className="size-[13px] shrink-0" strokeWidth={2.7} aria-hidden />
+                        {unpaidLabel}
+                      </span>
                     </span>
-                  </span>
+                  )}
                 </div>
 
-                <p className="mt-1 truncate text-[12px] font-medium leading-snug text-muted">
-                  {classText}
+                <div className="mt-3 flex min-w-0 items-center">
+                  <span className="inline-flex h-[30px] shrink-0 items-center rounded-full bg-[#d6f7e6] px-3.5 text-[12px] font-extrabold uppercase leading-none tracking-[0.015em] text-[#075e46]">
+                    {classLabel}
+                  </span>
                   {hasBatch ? (
                     <>
-                      <span className="mx-1.5 text-line-strong" aria-hidden>
-                        |
+                      <span className="mx-3 h-6 w-px shrink-0 bg-[#d8dfdc]" aria-hidden />
+                      <span className="min-w-0 truncate text-[13px] font-semibold leading-tight text-[#3f4a55]">
+                        Batch: {compactSlotLabel(shortLabel(row.batchName, /^batch\s+/i))}
                       </span>
-                      Batch: {compactSlotLabel(shortLabel(row.batchName, /^batch\s+/i))}
                     </>
                   ) : null}
-                </p>
+                </div>
 
-                <div className="mt-2.5 flex items-stretch gap-1.5">
+                <div
+                  className={clsx(
+                    'mt-3 flex items-stretch gap-2',
+                    !paid && 'border-t border-[#edf1ef] pt-3',
+                  )}
+                >
                   <button
                     type="button"
                     disabled={busy || paid}
@@ -711,18 +717,16 @@ export default function Dashboard() {
                       event.stopPropagation();
                       sendReminder(row, dueTotal);
                     }}
-                    title={
-                      paid ? 'Nothing is due this month' : `Send a reminder on WhatsApp`
-                    }
+                    title={paid ? 'Nothing is due this month' : 'Send a reminder on WhatsApp'}
                     className={clsx(
-                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11.5px] font-semibold transition-colors duration-200',
+                      'tap flex h-11 min-w-0 flex-[0.95] items-center justify-center gap-2 rounded-[14px] border px-2 text-[13px] font-bold transition-colors duration-200',
                       paid
-                        ? 'cursor-default border-brand/20 bg-brand-soft/40 text-brand/55'
-                        : 'border-brand/40 bg-brand-soft/60 text-brand-dark hover:border-brand/70 hover:bg-brand-soft',
+                        ? 'cursor-default border-[#e8ecea] bg-[#f4f5f6] text-[#9ca3af]'
+                        : 'border-[#a7f3d0] bg-[#effdf6] text-[#0d9f74] hover:border-[#6ee7b7] hover:bg-[#e3fbf0]',
                     )}
                   >
-                    <Bell className="size-3 shrink-0" strokeWidth={2.4} aria-hidden />
-                    <span className="truncate">Sent Reminder</span>
+                    <Bell className="size-[18px] shrink-0" strokeWidth={2.3} aria-hidden />
+                    <span className="truncate">Reminder</span>
                   </button>
 
                   <button
@@ -741,23 +745,21 @@ export default function Dashboard() {
                           : `Tap to mark ${monthLabel(month)} paid`
                     }
                     className={clsx(
-                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11.5px] font-semibold transition-colors duration-200',
+                      'tap flex h-11 min-w-0 flex-[1.05] items-center justify-center gap-2 rounded-[14px] border px-2 text-[13px] font-bold transition-colors duration-200',
                       paid
-                        ? 'border-success/40 bg-success-soft text-success hover:border-success/60'
-                        : 'border-danger/40 bg-danger-soft text-danger hover:border-danger/60',
+                        ? 'border-[#a9ecd0] bg-[#e4fbf0] text-[#0b8f62] hover:border-[#7fe3bd] hover:bg-[#d7f8e7]'
+                        : 'border-[#ffb5b5] bg-[#ffecec] text-[#e03535] hover:border-[#ff9b9b] hover:bg-[#ffe2e2]',
                       busy && 'soft-pulse',
                     )}
                   >
                     <span
                       className={clsx(
-                        'flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-200',
-                        paid
-                          ? 'border-success bg-success text-white'
-                          : 'border-danger/50 bg-transparent text-transparent',
+                        'grid size-[22px] shrink-0 place-items-center rounded-full text-white transition-colors duration-200',
+                        paid ? 'bg-[#10b981]' : 'bg-[#ef3b3b]',
                       )}
                       aria-hidden
                     >
-                      <Check className="size-3" strokeWidth={4} />
+                      <Check className="size-[13px]" strokeWidth={3.6} />
                     </span>
                     <span className="truncate">
                       {paid ? 'Mark unpaid' : needsFee(row) ? 'Set fee' : 'Mark paid'}
@@ -770,10 +772,11 @@ export default function Dashboard() {
                       event.stopPropagation();
                       openDrawer();
                     }}
-                    className="tap flex h-9 w-[70px] shrink-0 items-center justify-center gap-0.5 rounded-lg border border-line bg-surface px-1 text-[11.5px] font-semibold text-ink-soft transition-colors duration-200 hover:border-brand/40 hover:text-brand"
+                    aria-label={`Open ${row.student.name}`}
+                    title="Open student"
+                    className="tap flex h-11 w-[52px] shrink-0 items-center justify-center rounded-[14px] border border-[#e4e9e7] bg-white text-[#3f4a55] shadow-[0_1px_2px_rgba(9,61,45,0.04)] transition-colors duration-200 hover:border-[#a7f3d0] hover:text-[#0d9f74] sm:w-[58px]"
                   >
-                    More
-                    <ChevronRight className="size-3.5" strokeWidth={2.5} aria-hidden />
+                    <ArrowRight className="size-[20px]" strokeWidth={2.4} aria-hidden />
                   </button>
                 </div>
               </li>

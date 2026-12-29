@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// TuitionBook — Firestore rules.
+// Only the shared student link uses Firestore:
+//   portals/{code}                    — teacher's link code + teaching details
+//   portals/{code}/submissions/{id}   — a student's registration, deleted after pull
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /portals/{code} {
+      // Any phone with the 5-character link can read the teaching details.
+      allow read: if true;
+
+      // The teacher's browser creates or updates the link record.
+      allow create, update: if request.resource.data.code == code
+        && request.resource.data.coaching is string
+        && request.resource.data.teacher is string
+        && request.resource.data.coaching.size() <= 120
+        && request.resource.data.teacher.size() <= 120;
+
+      allow delete: if false;
+
+      // A student's registration: written from the student's phone, read and
+      // deleted by the teacher's browser after it is copied locally.
+      match /submissions/{submissionId} {
+        allow read, delete: if true;
+
+        allow create: if request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.className is string
+          && request.resource.data.className.size() <= 60
+          && request.resource.data.batchName is string
+          && request.resource.data.batchName.size() <= 60
+          && request.resource.data.phone is string
+          && request.resource.data.phone.size() <= 30
+          && request.resource.data.guardianName is string
+          && request.resource.data.guardianName.size() <= 80
+          && request.resource.data.createdAt is number;
+
+        allow update: if false;
+      }
+    }
+  }
+}
