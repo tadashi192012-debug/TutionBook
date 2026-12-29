@@ -6,7 +6,7 @@ import { hasAccount } from './account';
  * How long the splash waits for Firebase to answer before assuming nobody is
  * signed in. A cold network must never hold the logo on screen.
  */
-const CHECK_MS = 2200;
+const CHECK_MS = 1000;
 
 let cachedSession: Promise<boolean> | null = null;
 
