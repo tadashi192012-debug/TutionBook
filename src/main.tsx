@@ -10,8 +10,16 @@ import './ui.css';
 // Register the service worker right away, so the app is ready offline as early
 // as possible. A new worker takes over without a reload.
 if ('serviceWorker' in navigator) {
+  // Reload once when a new worker takes control, so the new build shows.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  });
   navigator.serviceWorker
-    .register('/sw.js')
+    .register('/sw.js', { updateViaCache: 'none' })
     .then((registration) => {
       const checkUpdate = () => {
         if (document.visibilityState === 'visible') {

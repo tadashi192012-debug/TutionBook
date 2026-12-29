@@ -1,5 +1,5 @@
 /* TuitionBook service worker: offline-first app shell. */
-const CACHE_NAME = 'tuitionbook-v37';
+const CACHE_NAME = 'tuitionbook-v38';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -38,12 +38,22 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
-      )
-      .then(() => self.clients.claim()),
+    (async () => {
+      const keys = await caches.keys();
+      // There was an older version on this device, so a new build has arrived.
+      const isUpdate = keys.some((key) => key !== CACHE_NAME);
+      await Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+      // Reload open pages at once, so the new build shows on the first open.
+      if (isUpdate) {
+        const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        await Promise.all(
+          clients.map((client) => client.navigate(client.url).catch(() => {})),
+        );
+      }
+    })(),
   );
 });
 
