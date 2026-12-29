@@ -1,10 +1,12 @@
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './firebase';
 import { hasAccount } from './account';
 
 /**
  * How long the splash waits for Firebase to answer before assuming nobody is
  * signed in. A cold network must never hold the logo on screen.
  */
-const CHECK_MS = 1400;
+const CHECK_MS = 2200;
 
 let cachedSession: Promise<boolean> | null = null;
 
@@ -20,14 +22,12 @@ export function resolveSession(): Promise<boolean> {
     cachedSession = Promise.resolve(true);
     return cachedSession;
   }
-  // Offline with no saved session: there is nothing to ask the network.
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  const instance = auth;
+  if (!instance) {
     cachedSession = Promise.resolve(false);
     return cachedSession;
   }
 
-  // Firebase loads only when it is really needed, so the first screen never
-  // waits for the Firebase SDK to download.
   cachedSession = new Promise((resolve) => {
     let settled = false;
     let unsubscribe: (() => void) | null = null;
@@ -42,24 +42,15 @@ export function resolveSession(): Promise<boolean> {
 
     const timer = window.setTimeout(() => finish(false), CHECK_MS);
 
-    void Promise.all([import('firebase/auth'), import('./firebase')])
-      .then(([{ onAuthStateChanged }, { auth }]) => {
-        if (settled) return;
-        if (!auth) {
-          finish(false);
-          return;
-        }
-        try {
-          unsubscribe = onAuthStateChanged(
-            auth,
-            (user) => finish(Boolean(user)),
-            () => finish(false),
-          );
-        } catch {
-          finish(false);
-        }
-      })
-      .catch(() => finish(false));
+    try {
+      unsubscribe = onAuthStateChanged(
+        instance,
+        (user) => finish(Boolean(user)),
+        () => finish(false),
+      );
+    } catch {
+      finish(false);
+    }
   });
   return cachedSession;
 }

@@ -133,20 +133,10 @@ export default function AddStudents() {
   const refresh = useCallback(async () => {
     const code = readLocalPortal()?.code;
     if (!code) return;
-    // Offline: new registrations wait on the server (or on the student's
-    // phone) and are picked up as soon as the connection comes back.
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setProblem(null);
-      return;
-    }
     try {
       await pullIntake(code);
       setProblem(null);
     } catch (error) {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setProblem(null);
-        return;
-      }
       setProblem(explainCloudError(error));
     }
   }, []);

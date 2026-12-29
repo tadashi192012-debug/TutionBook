@@ -3,11 +3,6 @@ import { firestore } from './firestore';
 import { createStudent, STUDENT_NAME_MAX } from './repo';
 import { classFeeFor } from './classFees';
 import { db } from './db';
-import {
-  readIntakeQueue as readQueue,
-  writeIntakeQueue as writeQueue,
-  type QueuedIntake,
-} from './intakeQueue';
 
 /**
  * Registrations that travel from a student's phone to the teacher's browser.
@@ -16,9 +11,6 @@ import {
  * browser's IndexedDB and deleted from Firestore straight away. Nothing is kept
  * on the server, which is what keeps the whole thing inside the free Firebase
  * plan — and means the teacher's records stay local, as they always have.
- *
- * When the student has no internet, the entry is saved on the phone and sent
- * by itself as soon as the connection comes back.
  */
 export interface Intake {
   id: string;
@@ -47,27 +39,8 @@ function requireFirestore() {
 
 export const INTAKE_NAME_MAX = 40;
 
-/* --------------------------- offline queue ------------------------- */
-
-function queueIntake(code: string, draft: IntakeDraft): void {
-  const queue = readQueue();
-  queue.push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    code: code.toLowerCase(),
-    draft,
-    createdAt: Date.now(),
-  });
-  writeQueue(queue);
-}
-
-/** True when the failure is a connection problem, not a rules problem. */
-function isOfflineError(error: unknown): boolean {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
-  const code = (error as { code?: string } | null)?.code ?? '';
-  return code === 'unavailable' || code === 'deadline-exceeded' || code === 'failed-precondition';
-}
-
-async function pushIntake(code: string, draft: IntakeDraft): Promise<void> {
+/** A student sends this from their own phone. */
+export async function submitIntake(code: string, draft: IntakeDraft): Promise<void> {
   const database = requireFirestore();
   await addDoc(collection(database, 'portals', code.toLowerCase(), 'submissions'), {
     name: draft.name.trim(),
@@ -78,64 +51,6 @@ async function pushIntake(code: string, draft: IntakeDraft): Promise<void> {
     createdAt: Date.now(),
   });
 }
-
-/**
- * A student sends this from their own phone. Returns 'queued' when there is no
- * internet: the entry waits on the device and is sent automatically later.
- */
-export async function submitIntake(
-  code: string,
-  draft: IntakeDraft,
-): Promise<'sent' | 'queued'> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    queueIntake(code, draft);
-    return 'queued';
-  }
-  try {
-    await pushIntake(code, draft);
-    return 'sent';
-  } catch (error) {
-    if (isOfflineError(error)) {
-      queueIntake(code, draft);
-      return 'queued';
-    }
-    throw error;
-  }
-}
-
-let flushing = false;
-
-/** Send the registrations that were saved on the device while offline. */
-export async function flushIntakeQueue(): Promise<void> {
-  if (flushing) return;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-  const queue = readQueue();
-  if (queue.length === 0) return;
-  flushing = true;
-  try {
-    const remaining: QueuedIntake[] = [];
-    for (const item of queue) {
-      try {
-        await pushIntake(item.code, item.draft);
-      } catch (error) {
-        if (isOfflineError(error)) {
-          remaining.push(item);
-        }
-        // A rejected entry (rules, bad data) is dropped, not retried forever.
-      }
-    }
-    writeQueue(remaining);
-  } finally {
-    flushing = false;
-  }
-}
-
-/** How many student registrations are still waiting on this device. */
-export function queuedIntakeCount(): number {
-  return readQueue().length;
-}
-
-/* ----------------------------- teacher side ------------------------ */
 
 /** Everything still waiting on the server for this link. */
 export async function listIntake(code: string): Promise<Intake[]> {

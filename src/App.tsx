@@ -24,11 +24,7 @@ const ExamResults = lazy(() => import('./pages/ExamResults'));
 const TuitionProfile = lazy(() => import('./pages/TuitionProfile'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
 const Install = lazy(() => import('./pages/Install'));
-const InstallGuide = lazy(() =>
-  import('./components/install/InstallGuide').then((module) => ({ default: module.InstallGuide })),
-);
-import { Splash, SPLASH_MS } from './components/entry/Splash';
-const Entry = lazy(() => import('./components/entry/Entry'));
+import Entry, { Splash, SPLASH_MS } from './components/entry/Entry';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { resolveSession } from './lib/session';
 import { isPortalCode } from './lib/linkCode';
@@ -162,7 +158,7 @@ function AppShell() {
         {setupOpen ? null : (
           <Topbar onOpenNav={() => setNavOpen(true)} menuHiddenOnDesktop />
         )}
-        <main className="mx-auto w-full max-w-[1180px] px-3 pb-[max(48px,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-4 md:px-8 print:max-w-none print:p-0">
+        <main className="mx-auto w-full max-w-[1180px] px-3 pb-12 pt-3 sm:px-5 sm:pt-4 md:px-8 print:max-w-none print:p-0">
           <div key={location.pathname} className="page-in">
             <Suspense fallback={<PageSkeleton />}>
             <Routes>
@@ -200,34 +196,11 @@ function AppShell() {
   );
 }
 
-/** Load the install guide only after the first click, then keep it for animations. */
-function InstallGuideHost() {
-  const { guideOpen } = usePwaInstall();
-  const [mounted, setMounted] = useState(guideOpen);
-
-  useEffect(() => {
-    if (guideOpen) setMounted(true);
-  }, [guideOpen]);
-
-  if (!mounted) return null;
-  return (
-    <Suspense fallback={null}>
-      <InstallGuide />
-    </Suspense>
-  );
-}
-
 function RootGate() {
   const { standalone } = usePwaInstall();
   // The installed app never shows the landing page: it opens the river welcome
   // page, or the dashboard when the teacher is already signed in.
-  if (standalone) {
-    return (
-      <Suspense fallback={<Splash />}>
-        <Entry />
-      </Suspense>
-    );
-  }
+  if (standalone) return <Entry />;
   return <BrowserGate />;
 }
 
@@ -269,33 +242,18 @@ function BrowserGate() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <Suspense fallback={<Splash />}>
+      <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <Routes>
         {/* Browser visitors see the install landing page; the PWA opens the app. */}
         <Route path="/" element={<RootGate />} />
-        <Route
-          path="/login"
-          element={
-            <Suspense fallback={<Splash />}>
-              <Entry />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/pwahome"
-          element={
-            <Suspense fallback={<Splash />}>
-              <Entry />
-            </Suspense>
-          }
-        />
+        <Route path="/login" element={<Entry />} />
+        <Route path="/pwahome" element={<Entry />} />
         {/* The old marketing page still exists, just no longer at the root. */}
         <Route path="/about" element={<Install />} />
         <Route path="/install" element={<Install />} />
         <Route path="/download" element={<Install />} />
         <Route path="*" element={<RootRoutes />} />
       </Routes>
-      <InstallGuideHost />
       </Suspense>
     </ErrorBoundary>
   );

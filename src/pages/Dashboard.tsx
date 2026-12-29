@@ -9,7 +9,6 @@ import {
 } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  BellRing,
   CalendarDays,
   Check,
   ChevronDown,
@@ -26,7 +25,6 @@ import { DonutChart } from '../components/charts/DonutChart';
 import { StudentFormModal } from '../components/students/StudentFormModal';
 import { StudentDrawer } from '../components/students/StudentDrawer';
 import { PaymentModal } from '../components/fees/PaymentModal';
-import { ReminderPanel } from '../components/fees/ReminderPanel';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -110,7 +108,6 @@ export default function Dashboard() {
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [paymentFor, setPaymentFor] = useState<string | null>(null);
-  const [reminderFor, setReminderFor] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const [feeTarget, setFeeTarget] = useState<{ id: string; name: string } | null>(null);
@@ -156,8 +153,6 @@ export default function Dashboard() {
   );
 
   const monthTotals = useMemo(() => totals(activeRows), [activeRows]);
-
-  const reminderRow = rows.find((row) => row.student.id === reminderFor) ?? null;
 
   const paidCount = activeRows.filter(isPaid).length;
   const unpaidCount = activeRows.length - paidCount;
@@ -594,77 +589,67 @@ export default function Dashboard() {
         <ul data-tour="students" className="stagger mt-2 space-y-2">
           {filtered.map((row) => {
             const paid = isPaid(row);
+            // Everything still owed — this month plus earlier ones — belongs on
+            // the paid/unpaid button itself, so nothing is hidden or duplicated.
+            const dueTotal = Math.round((row.balance + row.previousDue) * 100) / 100;
             const busy = busyId === row.student.id;
             const hasBatch = Boolean(row.student.batchId) && row.batchName !== '—';
-            // Everything still owed, this month plus older months.
-            const dueTotal = Math.round((row.balance + row.previousDue) * 100) / 100;
-            const allClear = dueTotal <= 0.5;
-            const unpaidText = `${row.unpaidMonths} month${row.unpaidMonths === 1 ? '' : 's'} unpaid`;
-            const classText =
-              row.className === '—' ? 'No class' : shortLabel(row.className, /^class\s+/i);
-            const batchText = compactSlotLabel(shortLabel(row.batchName, /^batch\s+/i));
             return (
               <li
                 key={row.student.id}
-                className="edge glass-tint overflow-hidden rounded-2xl border bg-surface/55 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.14)]"
+                className="edge glass-tint flex min-h-[60px] items-stretch overflow-hidden rounded-2xl border bg-surface/55 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.14)]"
               >
-                {/* Top line: name on the left, due summary on the right. */}
-                <div className="flex items-start justify-between gap-2 px-3 pt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setDrawerId(row.student.id)}
-                    aria-label={`Open ${row.student.name}`}
-                    className="min-w-0 flex-1 truncate text-left text-[15px] font-bold leading-tight text-ink"
+                <button
+                  type="button"
+                  onClick={() => setDrawerId(row.student.id)}
+                  aria-label={`Open ${row.student.name}`}
+                  className="group flex min-w-0 flex-1 items-center gap-1.5 py-2 pl-3 pr-2 text-left transition-colors duration-200 hover:bg-neutral-50/70"
+                >
+                  <span
+                    className={clsx(
+                      'min-w-0 flex-1 whitespace-nowrap font-semibold leading-tight text-ink',
+                      // Up to 16 characters always show in full — the type steps
+                      // down instead of cutting the name off behind an ellipsis.
+                      row.student.name.length > 14
+                        ? 'text-[11px]'
+                        : row.student.name.length > 11
+                          ? 'text-[12px]'
+                          : 'text-[13px]',
+                    )}
                   >
                     {row.student.name}
-                  </button>
-                  <div className="shrink-0 text-right leading-tight">
-                    {allClear ? (
-                      <p className="text-[13px] font-bold text-success">All Clear</p>
-                    ) : paid ? (
-                      <>
-                        <p className="text-[12px] font-bold text-success">Clear this month</p>
-                        <p className="mt-0.5 text-[10.5px] font-bold text-danger">{unpaidText}</p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="num text-[14px] font-bold text-danger">
-                          {formatMoney(dueTotal)} Due
-                        </p>
-                        <p className="num mt-0.5 text-[10.5px] font-semibold text-muted">
-                          {unpaidText}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                </div>
+                  </span>
+                  <span
+                    className="grid size-[24px] shrink-0 place-items-center rounded-full border border-line bg-surface text-muted transition-colors duration-200 group-hover:border-brand/40 group-hover:text-brand"
+                    aria-hidden
+                  >
+                    <ChevronRight className="size-3.5" strokeWidth={2.5} />
+                  </span>
+                </button>
 
-                {/* Second line: class and batch. */}
-                <p className="mt-0.5 truncate px-3 text-[11px] font-medium leading-snug text-muted">
-                  Class: {classText}
-                  {hasBatch ? ` | Batch: ${batchText}` : ''}
-                </p>
+                <span className="w-px shrink-0 self-stretch bg-line" aria-hidden />
 
-                {/* Bottom line: reminder, paid toggle and more. */}
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setReminderFor(row.student.id)}
-                    disabled={allClear}
-                    title={
-                      allClear ? 'No due — reminder is off' : `Send a reminder to ${row.student.name}`
-                    }
+                <div className="flex w-[78px] shrink-0 flex-col justify-center gap-0.5 px-1.5 py-2">
+                  <span
                     className={clsx(
-                      'tap flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold',
-                      allClear
-                        ? 'cursor-not-allowed border-line bg-neutral-50 text-muted opacity-50'
-                        : 'border-brand/30 bg-brand-soft text-brand hover:border-brand/55',
+                      'whitespace-nowrap font-semibold leading-tight text-ink',
+                      // The class is the important part: it grows when there is
+                      // no batch line under it to share the space.
+                      hasBatch ? 'text-[11px]' : 'text-[12px]',
                     )}
                   >
-                    <BellRing className="size-3.5 shrink-0" aria-hidden />
-                    Sent Reminder
-                  </button>
+                    {row.className === '—' ? 'No class' : row.className}
+                  </span>
+                  {hasBatch ? (
+                    <span className="whitespace-nowrap text-[9px] font-medium leading-tight text-muted">
+                      {row.batchName}
+                    </span>
+                  ) : null}
+                </div>
 
+                <span className="w-px shrink-0 self-stretch bg-line" aria-hidden />
+
+                <div className="flex w-[88px] shrink-0 flex-col justify-center py-2 pl-1.5 pr-1.5">
                   <button
                     type="button"
                     onClick={() => void togglePaid(row)}
@@ -678,10 +663,12 @@ export default function Dashboard() {
                           : `Tap to mark ${monthLabel(month)} paid`
                     }
                     className={clsx(
-                      'tap flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold',
+                      'tap flex min-h-8 w-full items-center justify-start gap-1 rounded-lg border px-1.5 py-1 text-left text-[10px] font-semibold',
                       paid
-                        ? 'border-success/35 bg-success-soft text-success hover:border-success/60'
-                        : 'border-danger/35 bg-danger-soft text-danger hover:border-danger/60',
+                        ? 'border-success/30 bg-success-soft text-success hover:border-success/55'
+                        : // Unpaid, or still owing from an earlier month: the
+                          // whole toggle turns soft red so it reads at a glance.
+                          'border-danger/35 bg-danger-soft text-danger hover:border-danger/55',
                       busy && 'soft-pulse',
                     )}
                   >
@@ -690,27 +677,26 @@ export default function Dashboard() {
                         'flex size-[14px] shrink-0 items-center justify-center rounded-[4px] border transition-[background-color,border-color,color] duration-200',
                         paid
                           ? 'border-success bg-success text-white'
-                          : 'border-danger/50 bg-transparent text-transparent',
+                          : 'border-danger/45 bg-transparent text-transparent',
                       )}
                       aria-hidden
                     >
                       <Check className="size-2.5" strokeWidth={4} />
                     </span>
-                    {paid ? 'Mark unpaid' : 'Mark paid'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDrawerId(row.student.id)}
-                    aria-label={`More for ${row.student.name}`}
-                    className="tap ml-auto flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-semibold text-ink-soft hover:border-brand/45 hover:text-brand"
-                  >
-                    More
-                    <span
-                      className="grid size-[16px] place-items-center rounded-full border border-line bg-surface text-muted"
-                      aria-hidden
-                    >
-                      <ChevronRight className="size-3" strokeWidth={2.8} />
+                    <span className="flex min-w-0 flex-1 flex-col leading-[1.15]">
+                      <span className="truncate">
+                        {paid ? 'Paid' : needsFee(row) ? 'Set fee' : 'Unpaid'}
+                      </span>
+                      {dueTotal > 0.5 ? (
+                        <span
+                          className={clsx(
+                            'num truncate text-[9px] font-bold leading-tight',
+                            paid ? 'text-danger' : 'opacity-80',
+                          )}
+                        >
+                          {formatMoney(dueTotal)} due
+                        </span>
+                      ) : null}
                     </span>
                   </button>
                 </div>
@@ -789,25 +775,6 @@ export default function Dashboard() {
         month={month}
         balanceByStudent={Object.fromEntries(rows.map((row) => [row.student.id, row.balance]))}
       />
-
-      <Modal
-        open={Boolean(reminderRow)}
-        onClose={() => setReminderFor(null)}
-        title={reminderRow ? `Remind ${reminderRow.student.name}` : 'Reminder'}
-        description="Edit the message, then open WhatsApp or your SMS app. Sending stays in your hands."
-        size="md"
-      >
-        {reminderRow ? (
-          <ReminderPanel
-            student={reminderRow.student}
-            className={reminderRow.className === '—' ? '' : reminderRow.className}
-            month={month}
-            outstanding={
-              reminderRow.lifetimeBalance || reminderRow.balance + reminderRow.previousDue
-            }
-          />
-        ) : null}
-      </Modal>
 
       {showIntro ? <IntroTour open={showIntro} onClose={closeIntro} /> : null}
 

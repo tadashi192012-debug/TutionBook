@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowRight, Check, Loader2, RefreshCw, Share2, WifiOff } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ArrowRight, Check, Loader2, Share2 } from 'lucide-react';
 import clsx from 'clsx';
 import { SlideToContinue } from '../components/ui/SlideToContinue';
 import { Field } from '../components/ui/Field';
@@ -27,23 +27,15 @@ export default function StudentLink({ code }: { code: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [submittedName, setSubmittedName] = useState('');
-  const [queued, setQueued] = useState(false);
-  const [offline, setOffline] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
 
-  const load = useCallback(() => {
+  useEffect(() => {
     let active = true;
-    setLoading(true);
     fetchPortal(code)
       .then((found) => {
-        if (!active) return;
-        setPortal(found);
-        setOffline(!found && typeof navigator !== 'undefined' && navigator.onLine === false);
+        if (active) setPortal(found);
       })
       .catch(() => {
-        if (!active) return;
-        setPortal(null);
-        setOffline(true);
+        if (active) setPortal(null);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -52,8 +44,6 @@ export default function StudentLink({ code }: { code: string }) {
       active = false;
     };
   }, [code]);
-
-  useEffect(() => load(), [load, reloadKey]);
 
   const set = (patch: Partial<typeof EMPTY>) =>
     setValues((current) => ({ ...current, ...patch }));
@@ -83,8 +73,7 @@ export default function StudentLink({ code }: { code: string }) {
 
     setBusy(true);
     try {
-      const outcome = await submitIntake(code, values);
-      setQueued(outcome === 'queued');
+      await submitIntake(code, values);
       setSubmittedName(values.name.trim());
       setStep('thanks');
       setValues(EMPTY);
@@ -122,36 +111,6 @@ export default function StudentLink({ code }: { code: string }) {
         {loading ? (
           <div className="flex flex-1 items-center justify-center py-20 text-muted">
             <Loader2 className="size-5 animate-spin" aria-hidden />
-          </div>
-        ) : !portal && offline ? (
-          <div
-            role="alert"
-            className="rise-in flex flex-1 flex-col items-center justify-center rounded-2xl border border-line bg-surface p-6 text-center card-shadow sm:p-8"
-          >
-            <span className="grid size-14 place-items-center rounded-full border border-brand/25 bg-brand-soft text-brand">
-              <WifiOff className="size-6" aria-hidden />
-            </span>
-            <h1 className="mt-4 font-display text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-              Check your internet connection
-            </h1>
-            <p className="mt-2 max-w-[300px] text-[13px] leading-relaxed text-muted">
-              This registration link needs the internet the first time. Connect to the internet
-              and tap Reload.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                  window.location.reload();
-                  return;
-                }
-                setReloadKey((key) => key + 1);
-              }}
-              className="tap mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-full border border-brand/30 bg-brand px-6 text-[13.5px] font-semibold text-[#04231b] shadow-[0_12px_26px_-16px_rgba(16,191,160,0.9)] hover:bg-brand-dark"
-            >
-              <RefreshCw className="size-4" aria-hidden />
-              Reload
-            </button>
           </div>
         ) : !portal ? (
           <div className="rise-in rounded-2xl border border-line bg-surface p-6 text-center card-shadow">
@@ -363,12 +322,7 @@ export default function StudentLink({ code }: { code: string }) {
             </button>
           </form>
         ) : (
-          <ThankYou
-            name={submittedName}
-            coaching={portal.coaching}
-            queued={queued}
-            onShare={share}
-          />
+          <ThankYou name={submittedName} coaching={portal.coaching} onShare={share} />
         )}
 
         <p className="mt-auto pt-6 text-center text-[11px] leading-snug text-muted">
@@ -387,12 +341,10 @@ const CONFETTI_COLORS = ['#c96442', '#a9583e', '#e2b04a', '#4f7a35', '#c98b62', 
 function ThankYou({
   name,
   coaching,
-  queued,
   onShare,
 }: {
   name: string;
   coaching: string;
-  queued: boolean;
   onShare: () => void;
 }) {
   const pieces = useMemo(
@@ -442,25 +394,11 @@ function ThankYou({
       <h1 className="celebrate-rise mt-5 font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">
         Thank you, {name || 'friend'}!
       </h1>
-      {queued ? (
-        <p
-          className="celebrate-rise mx-auto mt-2 max-w-[320px] text-[13.5px] leading-relaxed text-muted"
-          style={{ animationDelay: '0.08s' }}
-        >
-          Your details are saved on this device. They will reach{' '}
-          {coaching ? <span className="font-medium text-ink">{coaching}</span> : 'your teacher'}{' '}
-          by themselves as soon as you are back online.
-        </p>
-      ) : (
-        <p
-          className="celebrate-rise mx-auto mt-2 max-w-[320px] text-[13.5px] leading-relaxed text-muted"
-          style={{ animationDelay: '0.08s' }}
-        >
-          Your details are on their way to{' '}
-          {coaching ? <span className="font-medium text-ink">{coaching}</span> : 'your teacher'}. You
-          have helped them and the whole class.
-        </p>
-      )}
+      <p className="celebrate-rise mx-auto mt-2 max-w-[320px] text-[13.5px] leading-relaxed text-muted" style={{ animationDelay: '0.08s' }}>
+        Your details are on their way to{' '}
+        {coaching ? <span className="font-medium text-ink">{coaching}</span> : 'your teacher'}. You
+        have helped them and the whole class.
+      </p>
 
       <div
         className="celebrate-rise mt-6 w-full rounded-xl border border-line bg-surface-2 px-4 py-3.5 text-left"
