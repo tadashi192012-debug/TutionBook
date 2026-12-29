@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { useApp } from '../../state/AppContext';
 import { addMonths, monthLabel } from '../../lib/date';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
+import { asset } from '../../lib/assets';
 
 export function Topbar({
   onOpenNav,
@@ -110,7 +111,7 @@ export function Topbar({
             </button>
           </div>
           <img
-            src="/logo-topbar.webp"
+            src={asset('/logo-topbar.webp')}
             alt="TuitionBook"
             className={clsx(
               'absolute right-0 h-8 w-auto max-w-[186px] shrink-0 object-contain transition-opacity duration-[320ms] ease-out sm:h-9 sm:max-w-[210px]',

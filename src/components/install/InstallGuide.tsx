@@ -5,6 +5,7 @@ import { Check, Compass, Copy, Info, X } from 'lucide-react';
 import { closeInstallGuide, usePwaInstall } from '../../hooks/usePwaInstall';
 import { browserNameOf, buildGuide, originText } from './guideContent';
 import { GuideVisual } from './GuideVisuals';
+import { asset } from '../../lib/assets';
 
 const ORIGIN =
   typeof window !== 'undefined' ? window.location.origin : 'https://tution-book.vercel.app';
@@ -139,7 +140,7 @@ export function InstallGuide() {
           {/* Header */}
           <div className="flex items-start gap-3.5">
             <img
-              src="/icon-192.png"
+              src={asset('/icon-192.png')}
               alt="TuitionBook app icon"
               width={64}
               height={64}

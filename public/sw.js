@@ -1,5 +1,7 @@
 /* TuitionBook service worker: offline-first app shell. */
-const CACHE_NAME = 'tuitionbook-v32';
+const CACHE_NAME = 'tuitionbook-v33';
+const ASSET_VERSION = '2';
+const versioned = (path) => `${path}?v=${ASSET_VERSION}`;
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -10,10 +12,10 @@ const APP_SHELL = [
   '/icon-maskable-512.png',
   '/apple-touch-icon.png',
   '/favicon.png',
-  '/logo-loading.webp',
-  '/logo-topbar.webp',
-  '/landing/hero-wide.webp',
-  '/landing/hero-portrait.webp',
+  versioned('/logo-loading.webp'),
+  versioned('/logo-topbar.webp'),
+  versioned('/landing/hero-wide.webp'),
+  versioned('/landing/hero-portrait.webp'),
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,6 +33,13 @@ self.addEventListener('activate', (event) => {
   );
   self.clients.claim();
 });
+
+/** True only for a real picture answer, never for an HTML fallback page. */
+function isPictureResponse(res) {
+  if (!res || !res.ok) return false;
+  const type = res.headers.get('content-type') || '';
+  return type.startsWith('image/');
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -52,7 +61,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: cache-first, then network.
+  // Pictures: network-first, so a fresh copy always replaces a bad cached one.
+  // Only a real image answer is stored; an HTML fallback is never kept.
+  const wantsPicture =
+    req.destination === 'image' || /\.(webp|png|jpe?g|svg|gif|avif|ico)$/i.test(url.pathname);
+  if (wantsPicture) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (isPictureResponse(res)) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req)),
+    );
+    return;
+  }
+
+  // Other static assets: cache-first, then network.
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

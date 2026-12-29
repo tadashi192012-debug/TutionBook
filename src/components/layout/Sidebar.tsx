@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { NAV_ITEMS } from './nav';
 import { AddClassModal, BatchModal } from '../classes/QuickAddModals';
 import { requestInstall, usePwaInstall } from '../../hooks/usePwaInstall';
+import { asset } from '../../lib/assets';
 
 /**
  * Fallback only: the panel normally leaves on its own `animationend` (300ms).
@@ -16,7 +17,7 @@ export function BrandMark({ className = 'h-8' }: { className?: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <img
-        src="/logo-topbar.webp"
+        src={asset('/logo-topbar.webp')}
         alt="TuitionBook"
         className={`${className} w-auto shrink-0 object-contain`}
       />

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import clsx from 'clsx';
+import { asset } from '../../lib/assets';
 import {
   ArrowDownToLine,
   ArrowUpRight,
@@ -108,7 +109,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
       return (
         <Frame className="p-1.5" delay={delay}>
           <div className="guide-glow flex w-full items-center gap-1.5 rounded-lg border border-brand/35 bg-brand-soft px-1.5 py-1.5">
-            <img src="/icon-192.png" alt="" width={20} height={20} className="size-5 rounded-md" />
+            <img src={asset('/icon-192.png')} alt="" width={20} height={20} className="size-5 rounded-md" />
             <span className="text-[8px] font-bold leading-tight text-ink">TuitionBook</span>
           </div>
         </Frame>
@@ -148,7 +149,13 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
         <Frame className="p-1.5" delay={delay}>
           <div className="w-full space-y-1">
             <div className="flex items-center gap-1.5">
-              <img src="/icon-192.png" alt="" width={20} height={20} className="size-5 rounded-md" />
+              <img
+                src={asset('/icon-192.png')}
+                alt=""
+                width={20}
+                height={20}
+                className="size-5 rounded-md"
+              />
               <span className="text-[8px] font-bold text-ink">TuitionBook</span>
             </div>
             <div className="flex items-center justify-between gap-1 rounded-md bg-brand-soft px-1.5 py-1">
@@ -176,7 +183,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
             </div>
             <div className="flex items-center gap-1.5">
               <img
-                src="/icon-192.png"
+                src={asset('/icon-192.png')}
                 alt=""
                 width={18}
                 height={18}
@@ -219,7 +226,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
         <Frame delay={delay}>
           <div className="flex flex-col items-center gap-1">
             <img
-              src="/icon-192.png"
+                                src={asset('/icon-192.png')}
               alt=""
               width={32}
               height={32}
@@ -269,7 +276,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
               </div>
               <div className="grid h-5 place-items-center">
                 <img
-                  src="/icon-192.png"
+                  src={asset('/icon-192.png')}
                   alt=""
                   width={12}
                   height={12}

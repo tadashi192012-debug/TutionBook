@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight } from 'lucide-react';
 import clsx from 'clsx';
+import { asset } from '../../lib/assets';
 
 type Step = {
   image: string;
@@ -11,22 +12,22 @@ type Step = {
 
 const STEPS: Step[] = [
   {
-    image: '/intro/home.webp',
+    image: asset('/intro/home.webp'),
     title: 'Clean dashboard',
     description: 'See who paid and who is due at a glance.',
   },
   {
-    image: '/intro/add-students.webp',
+    image: asset('/intro/add-students.webp'),
     title: 'Add students by sharing link',
     description: 'Share a link or add students by hand.',
   },
   {
-    image: '/intro/exam-marks.webp',
+    image: asset('/intro/exam-marks.webp'),
     title: 'Save exam mark',
     description: 'Track daily, monthly, weekly and final exams.',
   },
   {
-    image: '/intro/fee-history.webp',
+    image: asset('/intro/fee-history.webp'),
     title: 'Remind guardians for fee',
     description: 'View and settle each student’s fees.',
   },

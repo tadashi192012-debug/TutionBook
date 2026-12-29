@@ -1,3 +1,4 @@
+import { asset } from '../../lib/assets';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
@@ -115,7 +116,7 @@ export function Splash() {
     <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#f3fbf7] px-6">
       <div className="splash-rise flex flex-col items-center text-center">
         <img
-          src="/logo-loading.webp"
+          src={asset('/logo-loading.webp')}
           alt="TuitionBook"
           width={640}
           height={220}
@@ -145,9 +146,9 @@ function HeroStage({ onStart }: { onStart: () => void }) {
   return (
     <div className="fixed inset-0 z-[60] overflow-hidden bg-[#d9f6ec]">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcSet="/landing/hero-wide.webp" />
+        <source media="(min-aspect-ratio: 1/1)" srcSet={asset('/landing/hero-wide.webp')} />
         <img
-          src="/landing/hero-portrait.webp"
+          src={asset('/landing/hero-portrait.webp')}
           alt=""
           width={419}
           height={1024}
