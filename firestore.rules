@@ -1,10 +1,9 @@
 rules_version = '2';
 
 // TuitionBook — Firestore rules.
+// Only the shared student link uses Firestore:
 //   portals/{code}                    — teacher's link code + teaching details
 //   portals/{code}/submissions/{id}   — a student's registration, deleted after pull
-//   shareLinks/{code}                 — one shared install link, owned by a teacher
-//   shareLinks/{code}/visits/{id}     — anonymous visit time and Install clicks
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -40,68 +39,6 @@ service cloud.firestore {
           && request.resource.data.createdAt is number;
 
         allow update: if false;
-      }
-    }
-
-    // Shared install links and their anonymous visit log.
-    match /shareLinks/{code} {
-      // Only the signed-in teacher who made the link can read or change it.
-      allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
-
-      allow create: if request.auth != null
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.code == code
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 80
-        && request.resource.data.createdAt is number;
-
-      allow update, delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
-
-      function validVisit(data) {
-        return data.code is string
-          && data.code.size() <= 32
-          && data.startedAt is number
-          && data.durationMs is number
-          && data.durationMs >= 0
-          && data.durationMs <= 86400000
-          && data.lastSeen is number
-          && data.clicks is number
-          && data.clicks >= 0
-          && data.clicks <= 50
-          && data.clickTimes is list
-          && data.clickTimes.size() <= 50
-          && data.accepted is number
-          && data.accepted >= 0
-          && data.accepted <= 50
-          && data.dismissed is number
-          && data.dismissed >= 0
-          && data.dismissed <= 50
-          && data.guide is number
-          && data.guide >= 0
-          && data.guide <= 50
-          && data.installed is bool
-          && data.platform is string
-          && data.platform.size() <= 40
-          && data.browser is string
-          && data.browser.size() <= 40
-          && data.device is string
-          && data.device.size() <= 40;
-      }
-
-      // A visitor's browser creates a visit under an existing link, and keeps
-      // updating only the time and click fields. Visitors never read visits.
-      match /visits/{visitId} {
-        allow create: if exists(/databases/$(database)/documents/shareLinks/$(code))
-          && validVisit(request.resource.data);
-
-        allow update: if validVisit(request.resource.data)
-          && request.resource.data.code == resource.data.code
-          && request.resource.data.startedAt == resource.data.startedAt;
-
-        allow read: if request.auth != null
-          && get(/databases/$(database)/documents/shareLinks/$(code)).data.ownerUid == request.auth.uid;
-
-        allow delete: if false;
       }
     }
   }

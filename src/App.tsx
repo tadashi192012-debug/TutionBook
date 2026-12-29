@@ -24,7 +24,6 @@ const ExamResults = lazy(() => import('./pages/ExamResults'));
 const TuitionProfile = lazy(() => import('./pages/TuitionProfile'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
 const Install = lazy(() => import('./pages/Install'));
-const ShareStats = lazy(() => import('./pages/ShareStats'));
 const InstallGuide = lazy(() =>
   import('./components/install/InstallGuide').then((module) => ({ default: module.InstallGuide })),
 );
@@ -55,7 +54,6 @@ const APP_SEGMENTS = new Set([
   'import-export',
   'settings',
   'add-students',
-  'share-stats',
 ]);
 
 /**
@@ -191,7 +189,6 @@ function AppShell() {
               <Route path="/backup" element={<ImportExport />} />
               <Route path="/import-export" element={<ImportExport />} />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/share-stats" element={<ShareStats />} />
               <Route path="*" element={<Navigate to="/app" replace />} />
             </Routes>
             </Suspense>

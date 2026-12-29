@@ -38,8 +38,8 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
               clsx(
                 'group flex items-start gap-2.5 rounded-2xl border p-3 transition-colors',
                 isActive
-                  ? 'border-brand/60 bg-brand-soft text-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_10px_24px_-18px_rgba(16,191,160,0.9)]'
-                  : 'border-brand/35 bg-brand-soft/60 text-ink hover:border-brand/55 hover:bg-brand-soft',
+                  ? 'border-brand/45 bg-brand-soft text-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
+                  : 'border-line bg-surface/80 text-ink-soft hover:border-brand/40 hover:text-ink',
               )
             }
           >
@@ -50,7 +50,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                     'mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border',
                     isActive
                       ? 'border-brand/40 bg-surface text-brand'
-                      : 'border-brand/25 bg-surface text-brand group-hover:border-brand/45',
+                      : 'border-line bg-surface-2 text-ink-soft group-hover:text-brand',
                   )}
                 >
                   <item.icon className="size-4" aria-hidden />

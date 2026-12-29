@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react';
-import { recordInstallClick, recordInstallOutcome, recordInstalled } from '../lib/shareTrack';
 
 /**
  * One shared install system for the whole app.
@@ -404,7 +403,6 @@ function capturePrompt(event: BeforeInstallPromptEvent) {
 
 function onAppInstalled() {
   installEventSeen = true;
-  recordInstalled();
   deferred = null;
   (window as InstallWindow).__tbInstallPrompt = null;
 
@@ -559,10 +557,10 @@ export async function installApp(): Promise<InstallOutcome> {
 }
 
 /**
- * The core of requestInstall: native prompt when the browser offers it,
- * otherwise the right guide.
+ * The one entry point every TuitionBook install button calls.
+ * Native prompt when the browser offers it; otherwise the right guide.
  */
-async function runInstall(): Promise<InstallOutcome> {
+export async function requestInstall(): Promise<InstallOutcome> {
   if (typeof window === 'undefined') return 'unavailable';
 
   if (state.installed || isStandaloneMode()) {
@@ -588,19 +586,6 @@ async function runInstall(): Promise<InstallOutcome> {
   // open the matching instructions instead of doing nothing.
   update({ guideOpen: true, dismissed: false });
   return 'unavailable';
-}
-
-/**
- * The one entry point every TuitionBook install button calls.
- * Native prompt when the browser offers it; otherwise the right guide.
- * A press and its result are counted only when the tab came from a share link.
- */
-export async function requestInstall(): Promise<InstallOutcome> {
-  if (typeof window === 'undefined') return 'unavailable';
-  recordInstallClick();
-  const outcome = await runInstall();
-  recordInstallOutcome(outcome);
-  return outcome;
 }
 
 export function openInstallGuide() {
