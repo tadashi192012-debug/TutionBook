@@ -7,21 +7,16 @@ import './index.css';
 import './ui.css';
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/sw.js')
-      .then((registration) => {
-        // Check for a fresh service worker when the app comes back into view.
-        const checkUpdate = () => {
-          if (document.visibilityState === 'visible') {
-            void registration.update().catch(() => {});
-          }
-        };
-        document.addEventListener('visibilitychange', checkUpdate);
-        window.addEventListener('focus', checkUpdate);
-      })
-      .catch(() => {});
-  });
+  // Register as early as possible so the app shell is cached for offline use.
+  navigator.serviceWorker.register('/sw.js').then((registration) => {
+    const checkUpdate = () => {
+      if (document.visibilityState === 'visible') {
+        void registration.update().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', checkUpdate);
+    window.addEventListener('focus', checkUpdate);
+  }).catch(() => {});
 }
 
 createRoot(document.getElementById('root')!).render(

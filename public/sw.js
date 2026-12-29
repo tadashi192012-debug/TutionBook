@@ -1,5 +1,5 @@
 /* TuitionBook service worker: offline-first app shell. */
-const CACHE_NAME = 'tuitionbook-v33';
+const CACHE_NAME = 'tuitionbook-v34';
 const ASSET_VERSION = '2';
 const versioned = (path) => `${path}?v=${ASSET_VERSION}`;
 const APP_SHELL = [
@@ -16,6 +16,7 @@ const APP_SHELL = [
   versioned('/logo-topbar.webp'),
   versioned('/landing/hero-wide.webp'),
   versioned('/landing/hero-portrait.webp'),
+  '/offline.html',
 ];
 
 self.addEventListener('install', (event) => {
@@ -47,16 +48,27 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigation requests: network-first, fall back to cached index.html.
+  // Navigation requests: cache-first so the app opens instantly, then update
+  // the cache in the background. Offline falls back to the offline page.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('/index.html').then((r) => r || caches.match('/'))),
+      caches.match('/index.html').then((cached) => {
+        const network = fetch(req)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put('/index.html', copy)).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => null);
+        if (cached) {
+          // Refresh in the background without blocking the response.
+          void network;
+          return cached;
+        }
+        return network.then((res) => res || caches.match('/offline.html'));
+      }),
     );
     return;
   }
