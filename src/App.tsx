@@ -82,6 +82,8 @@ function RootRoutes() {
   return <AppShell />;
 }
 
+const CHUNK_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i;
+
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
 
@@ -91,6 +93,30 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
 
   render() {
     if (this.state.error) {
+      const chunkFailed = CHUNK_ERROR.test(this.state.error.message || '');
+      if (chunkFailed) {
+        return (
+          <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
+            <div className="glass-strong w-full max-w-md rounded-2xl border border-line bg-surface/80 p-6 text-center card-shadow">
+              <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <AlertTriangle className="size-6" aria-hidden />
+              </div>
+              <h1 className="text-lg font-bold text-ink">Check your internet connection</h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                A new version of the app is ready, or the connection dropped. Your saved records stay on
+                this device. Tap Reload to open the app again.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="tap mt-5 h-11 w-full rounded-full border border-brand/40 bg-brand px-4 text-sm font-semibold text-[#04231b] hover:bg-brand-dark"
+              >
+                Reload
+              </button>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
           <div className="glass-strong w-full max-w-md rounded-2xl border border-line bg-surface/80 p-6 card-shadow">
