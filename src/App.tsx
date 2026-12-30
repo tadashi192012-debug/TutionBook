@@ -1,44 +1,21 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
-import { NavDock, NavDrawer } from './components/layout/Sidebar';
-import { Topbar } from './components/layout/Topbar';
-import { InlineNotice } from './components/layout/InlineNotice';
-import { useApp } from './state/AppContext';
-import { ensureGradeClasses, ensureInvoicesForMonth } from './lib/repo';
-import { ensureExamDefaults } from './lib/examRepo';
-import { useSetupOpen } from './lib/setupMode';
-import { currentMonth } from './lib/date';
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const Fees = lazy(() => import('./pages/Fees'));
-const Classes = lazy(() => import('./pages/Classes'));
-const Reports = lazy(() => import('./pages/Reports'));
-const ImportExport = lazy(() => import('./pages/ImportExport'));
-const ClassFees = lazy(() => import('./pages/ClassFees'));
-const StudentSheets = lazy(() => import('./pages/StudentSheets'));
-const Exams = lazy(() => import('./pages/Exams'));
-const ExamFolder = lazy(() => import('./pages/ExamFolder'));
-const ExamForm = lazy(() => import('./pages/ExamForm'));
-const ExamMarks = lazy(() => import('./pages/ExamMarks'));
-const ExamResults = lazy(() => import('./pages/ExamResults'));
-const TuitionProfile = lazy(() => import('./pages/TuitionProfile'));
-const SettingsPage = lazy(() => import('./pages/Settings'));
-const Install = lazy(() => import('./pages/Install'));
-const InstallGuide = lazy(() =>
-  import('./components/install/InstallGuide').then((module) => ({ default: module.InstallGuide })),
-);
-import Entry, { Splash, SPLASH_MS } from './components/entry/Entry';
+import { Splash, SPLASH_MS } from './components/entry/Splash';
+import Entry from './components/entry/Entry';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { resolveSession } from './lib/session';
 import { isPortalCode } from './lib/linkCode';
 
-/** Both new pages need Firestore, so they load only when opened. */
-const AddStudents = lazy(() => import('./pages/AddStudents'));
+/** The app shell and everything inside it need the local database, so they
+ * load as their own chunk. The landing page never downloads that code. */
+const AppShell = lazy(() => import('./components/layout/AppShell'));
+const Install = lazy(() => import('./pages/Install'));
+const InstallGuide = lazy(() =>
+  import('./components/install/InstallGuide').then((module) => ({ default: module.InstallGuide })),
+);
+/** The student link page needs Firebase, so it loads only when opened. */
 const StudentLink = lazy(() => import('./pages/StudentLink'));
-
-function PageSkeleton() {
-  return <div className="h-64 animate-pulse rounded-xl border border-line bg-surface" />;
-}
 
 /** Pages of the app itself. A five-character link code must never shadow one. */
 const APP_SEGMENTS = new Set([
@@ -79,7 +56,11 @@ function RootRoutes() {
       </Suspense>
     );
   }
-  return <AppShell />;
+  return (
+    <Suspense fallback={<Splash />}>
+      <AppShell />
+    </Suspense>
+  );
 }
 
 const CHUNK_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i;
@@ -146,85 +127,6 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   }
 }
 
-function AppShell() {
-  const [navOpen, setNavOpen] = useState(false);
-  const { month } = useApp();
-  const location = useLocation();
-
-  /** The book setup takes the top bar: no menu, no month calendar there. */
-  const setupOpen = useSetupOpen();
-
-  // Idempotent monthly fee generation: safe to run on every load.
-  useEffect(() => {
-    const run = async () => {
-      try {
-        await ensureGradeClasses();
-        // Creates the four default exam folders once; never duplicates them.
-        await ensureExamDefaults();
-        const months = month === currentMonth() ? [month] : [month, currentMonth()];
-        for (const target of months) {
-          await ensureInvoicesForMonth(target);
-        }
-      } catch {
-        // Storage problems are surfaced by the provider banner.
-      }
-    };
-    void run();
-  }, [month]);
-
-  useEffect(() => {
-    // Jump straight to the top on a page change: the smooth page scroll would
-    // crawl the whole list back up before the new page is readable.
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [location.pathname]);
-
-  return (
-    <div className="min-h-full">
-      <NavDrawer open={navOpen} onClose={() => setNavOpen(false)} />
-      <NavDock />
-      <InlineNotice />
-      <div className="md:pl-[272px]">
-        {setupOpen ? null : (
-          <Topbar onOpenNav={() => setNavOpen(true)} menuHiddenOnDesktop />
-        )}
-        <main className="mx-auto w-full max-w-[1180px] px-3 pb-[max(48px,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-4 md:px-8 print:max-w-none print:p-0">
-          <div key={location.pathname} className="page-in">
-            <Suspense fallback={<PageSkeleton />}>
-            <Routes>
-              <Route path="/app" element={<Dashboard />} />
-              <Route
-                path="/add-students"
-                element={
-                  <Suspense fallback={<PageSkeleton />}>
-                    <AddStudents />
-                  </Suspense>
-                }
-              />
-              <Route path="/fees" element={<Fees />} />
-              <Route path="/classes" element={<Classes />} />
-              <Route path="/class-fees" element={<ClassFees />} />
-              <Route path="/student-sheets" element={<StudentSheets />} />
-              <Route path="/exams" element={<Exams />} />
-              <Route path="/exams/folder/:folderId" element={<ExamFolder />} />
-              <Route path="/exams/new" element={<ExamForm />} />
-              <Route path="/exams/:examId/edit" element={<ExamForm />} />
-              <Route path="/exams/:examId/marks" element={<ExamMarks />} />
-              <Route path="/exams/:examId/results" element={<ExamResults />} />
-              <Route path="/tuition-profile" element={<TuitionProfile />} />
-              <Route path="/reports" element={<Reports />} />
-              <Route path="/backup" element={<ImportExport />} />
-              <Route path="/import-export" element={<ImportExport />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/app" replace />} />
-            </Routes>
-            </Suspense>
-          </div>
-        </main>
-      </div>
-    </div>
-  );
-}
-
 /** Load the install guide only after the first click, then keep it for animations. */
 function InstallGuideHost() {
   const { guideOpen } = usePwaInstall();
@@ -253,6 +155,8 @@ function RootGate() {
 /**
  * The main link in a browser: the loading screen first, then the dashboard if
  * the teacher is already signed in, or the landing page for everyone else.
+ * The logo leaves as soon as the answer is ready; SPLASH_MS is the longest it
+ * can stay if the check ever hangs.
  */
 function BrowserGate() {
   const [known, setKnown] = useState(false);
@@ -276,7 +180,7 @@ function BrowserGate() {
     };
   }, []);
 
-  if (!splashDone || !checkDone) return <Splash />;
+  if (!checkDone && !splashDone) return <Splash />;
   if (known) return <Navigate to="/app" replace />;
   return (
     <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
@@ -288,19 +192,19 @@ function BrowserGate() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
-      <Routes>
-        {/* Browser visitors see the install landing page; the PWA opens the app. */}
-        <Route path="/" element={<RootGate />} />
-        <Route path="/login" element={<Entry />} />
-        <Route path="/pwahome" element={<Entry />} />
-        {/* The old marketing page still exists, just no longer at the root. */}
-        <Route path="/about" element={<Install />} />
-        <Route path="/install" element={<Install />} />
-        <Route path="/download" element={<Install />} />
-        <Route path="*" element={<RootRoutes />} />
-      </Routes>
-      <InstallGuideHost />
+      <Suspense fallback={<Splash />}>
+        <Routes>
+          {/* Browser visitors see the install landing page; the PWA opens the app. */}
+          <Route path="/" element={<RootGate />} />
+          <Route path="/login" element={<Entry />} />
+          <Route path="/pwahome" element={<Entry />} />
+          {/* The old marketing page still exists, just no longer at the root. */}
+          <Route path="/about" element={<Install />} />
+          <Route path="/install" element={<Install />} />
+          <Route path="/download" element={<Install />} />
+          <Route path="*" element={<RootRoutes />} />
+        </Routes>
+        <InstallGuideHost />
       </Suspense>
     </ErrorBoundary>
   );

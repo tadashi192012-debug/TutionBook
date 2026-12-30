@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  AlertCircle,
   Bell,
   CalendarDays,
   Check,
@@ -21,7 +22,6 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
-import { IntroTour } from '../components/intro/IntroTour';
 import { DonutChart } from '../components/charts/DonutChart';
 import { StudentFormModal } from '../components/students/StudentFormModal';
 import { StudentDrawer } from '../components/students/StudentDrawer';
@@ -64,7 +64,6 @@ export default function Dashboard() {
   // “You are all set” moment now lives on the dashboard background instead of
   // a separate screen, with no text or box — just the confetti.
   const [celebrate, setCelebrate] = useState(false);
-  const [showIntro, setShowIntro] = useState(false);
   useEffect(() => {
     try {
       if (window.localStorage.getItem('recult:celebrate-home') === '1') {
@@ -77,17 +76,6 @@ export default function Dashboard() {
       // Storage may be blocked; the celebration is cosmetic.
     }
     return;
-  }, []);
-
-  // Show the intro tour once, 2 seconds after the home screen loads.
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem('tb:intro-seen') === '1') return;
-    } catch {
-      // Storage may be blocked; show it anyway.
-    }
-    const timer = window.setTimeout(() => setShowIntro(true), 2000);
-    return () => window.clearTimeout(timer);
   }, []);
 
   // The chart board opens from the grab line (tap or drag), the menu and the
@@ -289,15 +277,6 @@ export default function Dashboard() {
     }
     setDrawerReminder(true);
     setDrawerId(row.student.id);
-  };
-
-  const closeIntro = () => {
-    try {
-      window.localStorage.setItem('tb:intro-seen', '1');
-    } catch {
-      // Storage may be blocked; ignore.
-    }
-    setShowIntro(false);
   };
 
   const reveal = chartHidden ? 0 : 1;
@@ -622,11 +601,11 @@ export default function Dashboard() {
             const batchShort = hasBatch
               ? compactSlotLabel(shortLabel(row.batchName, /^batch\s+/i))
               : '';
-            const unpaidLabel =
-              row.unpaidMonths > 0
-                ? `${row.unpaidMonths} month${row.unpaidMonths === 1 ? '' : 's'} unpaid`
-                : '';
-            const allClear = paid && row.unpaidMonths === 0;
+            const countLabel = (count: number) =>
+              `${count} month${count === 1 ? '' : 's'} unpaid`;
+            // Earlier months only: the current month is handled separately.
+            const previousUnpaidMonths = Math.max(0, row.unpaidMonths - (paid ? 0 : 1));
+            const previousDueTotal = Math.round(row.previousDue * 100) / 100;
             return (
               <li
                 key={row.student.id}
@@ -642,45 +621,63 @@ export default function Dashboard() {
                 }}
                 className="edge cursor-pointer rounded-2xl border border-line bg-surface/80 px-3.5 py-3 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.14)] transition-colors duration-200 hover:border-brand/35 hover:bg-white focus-visible:border-brand/50 focus-visible:outline-none"
               >
-                <div className="flex min-h-[32px] items-start justify-between gap-2">
-                  <span className="min-w-0 truncate font-display text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">
-                    {row.student.name}
-                  </span>
-                  <span className="flex min-h-[32px] shrink-0 flex-col items-end justify-start text-right">
-                    <span
-                      className={clsx(
-                        'num block whitespace-nowrap text-[16px] font-bold leading-tight tracking-[-0.01em]',
-                        paid ? 'text-success' : 'text-danger',
-                      )}
-                    >
-                      {allClear
-                        ? 'All clear'
-                        : paid
-                          ? 'Clear this month'
-                          : dueTotal > 0.5
-                            ? `${formatMoney(dueTotal)} Due`
-                            : 'No fee yet'}
-                    </span>
-                    <span className="mt-0.5 block min-h-[13px] whitespace-nowrap text-[11.5px] font-medium leading-tight text-danger/85">
-                      {unpaidLabel || '\u00A0'}
-                    </span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <p className="truncate font-display text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">
+                        {row.student.name}
+                      </p>
+                      {classShort ? (
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-brand/15 px-1.5 py-[2px] text-[9.5px] font-bold uppercase leading-none tracking-[0.07em] text-[#0b6b55]">
+                          Class {classShort}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-1 flex min-h-[20px] min-w-0 items-center gap-2 text-[12.5px] text-ink-soft">
+                      {hasBatch ? (
+                        <>
+                          <span className="h-3.5 w-px shrink-0 bg-line-strong" aria-hidden />
+                          <span className="truncate">Batch: {batchShort}</span>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                  <span className="flex shrink-0 flex-col items-end justify-start gap-1 text-right">
+                    {paid ? (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[12.5px] font-bold leading-none text-[#0b6b47]">
+                          <span
+                            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-success text-white"
+                            aria-hidden
+                          >
+                            <Check className="size-2.5" strokeWidth={4} />
+                          </span>
+                          Paid
+                        </span>
+                        {previousDueTotal > 0.5 ? (
+                          <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold leading-tight text-danger">
+                            <AlertCircle className="size-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
+                            {formatMoney(previousDueTotal)} Due
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>
+                        <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[16px] font-bold leading-tight tracking-[-0.01em] text-danger">
+                          <AlertCircle className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+                          {dueTotal > 0.5 ? `${formatMoney(dueTotal)} Due` : 'No fee yet'}
+                        </span>
+                        {previousUnpaidMonths > 0 ? (
+                          <span className="whitespace-nowrap text-[11.5px] font-medium leading-tight text-danger/85">
+                            {countLabel(previousUnpaidMonths)}
+                          </span>
+                        ) : null}
+                      </>
+                    )}
                   </span>
                 </div>
 
-                <div className="mt-0.5 flex items-center gap-2 text-[13px] text-ink-soft">
-                  {classShort ? (
-                    <span>
-                      Class:{' '}
-                      <span className="font-bold text-brand">{classShort}</span>
-                    </span>
-                  ) : null}
-                  {classShort && hasBatch ? (
-                    <span className="h-3.5 w-px bg-line-strong" aria-hidden />
-                  ) : null}
-                  {hasBatch ? <span>Batch: {batchShort}</span> : null}
-                </div>
-
-                <div className="mt-2.5 flex items-stretch gap-1.5">
+                <div className="mt-2 flex items-stretch gap-1.5">
                   <button
                     type="button"
                     disabled={busy || paid}
@@ -835,8 +832,6 @@ export default function Dashboard() {
         month={month}
         balanceByStudent={Object.fromEntries(rows.map((row) => [row.student.id, row.balance]))}
       />
-
-      {showIntro ? <IntroTour open={showIntro} onClose={closeIntro} /> : null}
 
       {celebrate ? (
         <div

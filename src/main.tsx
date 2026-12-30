@@ -14,20 +14,26 @@ if ('serviceWorker' in navigator) {
     refreshing = true;
     window.location.reload();
   });
-  navigator.serviceWorker.register('/sw.js').then((registration) => {
-    const checkUpdate = () => {
-      if (document.visibilityState === 'visible') {
-        void registration.update().catch(() => {});
-      }
-    };
-    document.addEventListener('visibilitychange', checkUpdate);
-    window.addEventListener('focus', checkUpdate);
-    // Check for updates on load and periodically, so new code is picked up fast.
-    void registration.update().catch(() => {});
-    window.setInterval(() => {
-      if (document.visibilityState === 'visible') void registration.update().catch(() => {});
-    }, 30 * 60 * 1000);
-  }).catch(() => {});
+  const register = () => {
+    navigator.serviceWorker.register('/sw.js').then((registration) => {
+      const checkUpdate = () => {
+        if (document.visibilityState === 'visible') {
+          void registration.update().catch(() => {});
+        }
+      };
+      document.addEventListener('visibilitychange', checkUpdate);
+      window.addEventListener('focus', checkUpdate);
+      // Check for updates on load and periodically, so new code is picked up fast.
+      void registration.update().catch(() => {});
+      window.setInterval(() => {
+        if (document.visibilityState === 'visible') void registration.update().catch(() => {});
+      }, 30 * 60 * 1000);
+    }).catch(() => {});
+  };
+  // Save the offline copy after the first screen is ready, so the download
+  // never slows down the opening of the page.
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }
 
 // Recover once from a failed lazy chunk load (e.g. after a deploy) by reloading.
