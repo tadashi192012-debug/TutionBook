@@ -14,7 +14,6 @@ export default defineConfig({
     sourcemap: false,
     cssMinify: true,
     minify: 'esbuild',
-    modulePreload: { polyfill: false },
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {

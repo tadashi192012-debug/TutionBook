@@ -1,29 +1,69 @@
 import { asset } from '../../lib/assets';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import { getRedirectResult } from 'firebase/auth';
+import { AccountSetup } from '../onboarding/AccountSetup';
 import { resolveSession } from '../../lib/session';
-import { Splash, SPLASH_MS } from './Splash';
-
-// The sign-in screen pulls in Firebase. It loads only when the teacher reaches
-// it, so the first screen never waits on that code.
-const AccountSetup = lazy(() =>
-  import('../onboarding/AccountSetup').then((module) => ({ default: module.AccountSetup })),
-);
+import { auth } from '../../lib/firebase';
+import { readAccount, saveAccount } from '../../lib/account';
 
 type Stage = 'splash' | 'hero' | 'welcome';
+
+/** The logo gets at least this long on screen, so it never flashes past. */
+export const SPLASH_MS = 400;
 
 /**
  * The way into the app. The logo shows while the session is checked; a teacher
  * who is already signed in (or set up on this device before) goes straight to
- * the dashboard, everyone else lands on the welcome screen. SPLASH_MS is the
- * longest the logo can stay if the check ever hangs.
+ * the dashboard, everyone else lands on the welcome screen.
  */
 export default function Entry() {
   const navigate = useNavigate();
   const [stage, setStage] = useState<Stage>('splash');
   const [known, setKnown] = useState(false);
   const [checkDone, setCheckDone] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSplashDone(true), SPLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Back from Google's sign-in page: save the account note and open the
+  // dashboard. Entry is the page the sign-in leaves from, so it is the page
+  // the teacher comes back to.
+  useEffect(() => {
+    const instance = auth;
+    if (!instance) return;
+    let active = true;
+    void getRedirectResult(instance)
+      .then((result) => {
+        if (!active) return;
+        const user = result?.user;
+        if (!user) return;
+        const existing = readAccount();
+        saveAccount({
+          uid: user.uid,
+          email: user.email ?? '',
+          name: user.displayName || existing?.name || 'Teacher',
+          institute: existing?.institute ?? '',
+          createdAt: existing?.createdAt ?? Date.now(),
+        });
+        try {
+          window.localStorage.setItem('recult:celebrate-home', '1');
+        } catch {
+          // Celebration is cosmetic; missing storage is fine.
+        }
+        navigate('/app', { replace: true });
+      })
+      .catch(() => {
+        // A failed redirect result leaves the teacher on the welcome screen.
+      });
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   useEffect(() => {
     let active = true;
@@ -32,19 +72,16 @@ export default function Entry() {
       setKnown(signedIn);
       setCheckDone(true);
     });
-    // Never hold the logo longer than SPLASH_MS.
-    const timer = window.setTimeout(() => setCheckDone(true), SPLASH_MS);
     return () => {
       active = false;
-      window.clearTimeout(timer);
     };
   }, []);
 
-  // Leave the logo as soon as the session question is answered.
+  // Leave the logo only once the session question is answered.
   useEffect(() => {
-    if (stage !== 'splash' || !checkDone) return;
+    if (stage !== 'splash' || !splashDone || !checkDone) return;
     setStage(known ? 'welcome' : 'hero');
-  }, [stage, checkDone, known]);
+  }, [stage, splashDone, checkDone, known]);
 
   if (stage === 'splash') return <Splash />;
   if (stage === 'hero') return <HeroStage onStart={() => setStage('welcome')} />;
@@ -66,6 +103,38 @@ export default function Entry() {
   }
 
   return null;
+}
+
+/**
+ * One loading screen for both the website and the installed app: the logo and
+ * the sweep line, nothing else. The phone's own first launch image cannot be
+ * changed by code, so this screen is made to look exactly like the one that
+ * follows it.
+ */
+export function Splash() {
+  return (
+    <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#f3fbf7] px-6">
+      <div className="splash-rise flex flex-col items-center text-center">
+        <img
+          src={asset('/logo-loading.webp')}
+          alt="TuitionBook"
+          width={640}
+          height={220}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="h-auto w-[min(82vw,320px)]"
+        />
+      </div>
+
+      <span className="mt-10 h-[3px] w-36 overflow-hidden rounded-full bg-brand/15" aria-hidden>
+        <span className="splash-sweep block h-full w-1/2 rounded-full bg-brand" />
+      </span>
+      <span className="sr-only" role="status">
+        Checking your sign-in
+      </span>
+    </div>
+  );
 }
 
 /**
@@ -136,9 +205,7 @@ function WelcomeStage({ onDone }: { onDone: () => void }) {
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto">
       <div className="relative mx-auto flex min-h-full w-full max-w-[430px] flex-col px-6 pb-[max(28px,env(safe-area-inset-bottom))] pt-[max(44px,env(safe-area-inset-top))]">
-        <Suspense fallback={<Splash />}>
-          <AccountSetup welcome authFirst onDone={onDone} />
-        </Suspense>
+        <AccountSetup welcome authFirst onDone={onDone} />
       </div>
     </div>
   );
