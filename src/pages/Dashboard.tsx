@@ -584,7 +584,7 @@ export default function Dashboard() {
           </button>
         </div>
       ) : (
-        <ul data-tour="students" className="stagger mt-2 space-y-2">
+        <ul data-tour="students" className="stagger mt-2 space-y-1.5">
           {filtered.map((row) => {
             const paid = isPaid(row);
             // Everything still owed — this month plus earlier ones — belongs on
@@ -619,35 +619,37 @@ export default function Dashboard() {
                     openDrawer();
                   }
                 }}
-                className="edge cursor-pointer rounded-2xl border border-line bg-surface/80 px-3.5 py-3 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.14)] transition-colors duration-200 hover:border-brand/35 hover:bg-white focus-visible:border-brand/50 focus-visible:outline-none"
+                className="edge cursor-pointer rounded-xl border border-line bg-surface/80 px-3 py-2.5 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.14)] transition-colors duration-200 hover:border-brand/35 hover:bg-white focus-visible:border-brand/50 focus-visible:outline-none"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <p className="truncate font-display text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">
-                        {row.student.name}
-                      </p>
+                    <p className="truncate font-display text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">
+                      {row.student.name}
+                    </p>
+                    <div className="mt-0.5 flex min-h-[17px] min-w-0 items-center gap-1.5">
                       {classShort ? (
                         <span className="inline-flex shrink-0 items-center rounded-full bg-brand/15 px-1.5 py-[2px] text-[9.5px] font-bold uppercase leading-none tracking-[0.07em] text-[#0b6b55]">
                           Class {classShort}
                         </span>
                       ) : null}
-                    </div>
-                    <div className="mt-1 flex min-h-[20px] min-w-0 items-center gap-2 text-[12.5px] text-ink-soft">
                       {hasBatch ? (
                         <>
-                          <span className="h-3.5 w-px shrink-0 bg-line-strong" aria-hidden />
-                          <span className="truncate">Batch: {batchShort}</span>
+                          {classShort ? (
+                            <span className="h-3 w-px shrink-0 bg-line-strong" aria-hidden />
+                          ) : null}
+                          <span className="truncate text-[11px] text-ink-soft">
+                            Batch: {batchShort}
+                          </span>
                         </>
                       ) : null}
                     </div>
                   </div>
-                  <span className="flex shrink-0 flex-col items-end justify-start gap-1 text-right">
+                  <span className="flex shrink-0 flex-col items-end justify-start gap-0.5 text-right">
                     {paid ? (
                       <>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[12.5px] font-bold leading-none text-[#0b6b47]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11.5px] font-bold leading-none text-[#0b6b47]">
                           <span
-                            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-success text-white"
+                            className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-success text-white"
                             aria-hidden
                           >
                             <Check className="size-2.5" strokeWidth={4} />
@@ -655,7 +657,7 @@ export default function Dashboard() {
                           Paid
                         </span>
                         {previousDueTotal > 0.5 ? (
-                          <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold leading-tight text-danger">
+                          <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-tight text-danger">
                             <AlertCircle className="size-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
                             {formatMoney(previousDueTotal)} Due
                           </span>
@@ -663,12 +665,12 @@ export default function Dashboard() {
                       </>
                     ) : (
                       <>
-                        <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[16px] font-bold leading-tight tracking-[-0.01em] text-danger">
+                        <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[14.5px] font-bold leading-tight tracking-[-0.01em] text-danger">
                           <AlertCircle className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
                           {dueTotal > 0.5 ? `${formatMoney(dueTotal)} Due` : 'No fee yet'}
                         </span>
                         {previousUnpaidMonths > 0 ? (
-                          <span className="whitespace-nowrap text-[11.5px] font-medium leading-tight text-danger/85">
+                          <span className="whitespace-nowrap text-[11px] font-medium leading-tight text-danger/85">
                             {countLabel(previousUnpaidMonths)}
                           </span>
                         ) : null}
@@ -677,7 +679,7 @@ export default function Dashboard() {
                   </span>
                 </div>
 
-                <div className="mt-2 flex items-stretch gap-1.5">
+                <div className="mt-1.5 flex items-stretch gap-1.5">
                   <button
                     type="button"
                     disabled={busy || paid}
@@ -691,7 +693,7 @@ export default function Dashboard() {
                         : 'Open the message box and send the reminder'
                     }
                     className={clsx(
-                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11.5px] font-semibold transition-colors duration-200',
+                      'tap flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11px] font-semibold transition-colors duration-200',
                       paid
                         ? 'cursor-default border-line bg-surface text-ink-soft/60'
                         : 'border-brand/40 bg-brand-soft/60 text-brand-dark hover:border-brand/70 hover:bg-brand-soft',
@@ -717,7 +719,7 @@ export default function Dashboard() {
                           : `Tap to mark ${monthLabel(month)} paid`
                     }
                     className={clsx(
-                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11.5px] font-semibold transition-colors duration-200',
+                      'tap flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11px] font-semibold transition-colors duration-200',
                       paid
                         ? 'border-success/40 bg-success-soft text-success hover:border-success/60'
                         : 'border-danger/40 bg-danger-soft text-danger hover:border-danger/60',
@@ -748,7 +750,7 @@ export default function Dashboard() {
                     }}
                     aria-label={`More for ${row.student.name}`}
                     title="More"
-                    className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition-colors duration-200 hover:border-brand/40 hover:text-brand"
+                    className="tap flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition-colors duration-200 hover:border-brand/40 hover:text-brand"
                   >
                     <ChevronRight className="size-4 shrink-0" strokeWidth={2.5} aria-hidden />
                   </button>
