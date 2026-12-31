@@ -178,7 +178,7 @@ function AppShell() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
 
-  // On the home screen a right swipe from the left edge opens the menu.
+  // On the home screen a right swipe anywhere opens the menu.
   useEffect(() => {
     if (setupOpen || location.pathname !== '/app' || navOpen) return;
     let startX = 0;
@@ -189,8 +189,13 @@ function AppShell() {
         tracking = false;
         return;
       }
+      const target = event.target as Element | null;
+      if (target && typeof target.closest === 'function' && target.closest('[data-drawer], [role="dialog"]')) {
+        tracking = false;
+        return;
+      }
       const touch = event.touches[0];
-      tracking = touch.clientX <= 40;
+      tracking = true;
       startX = touch.clientX;
       startY = touch.clientY;
     };

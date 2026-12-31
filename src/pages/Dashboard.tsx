@@ -17,7 +17,6 @@ import {
   ChevronRight,
   Plus,
   Search,
-  Users,
   X,
 } from 'lucide-react';
 import clsx from 'clsx';
@@ -97,7 +96,10 @@ export default function Dashboard() {
   const [drawerId, setDrawerId] = useState<string | null>(null);
   // Opens the drawer already scrolled to the send-message box.
   const [drawerReminder, setDrawerReminder] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  // Instant paid/unpaid feedback: the row flips straight away and the local
+  // database write follows. No spinner, no wait on the network.
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+  const pendingRef = useRef<Set<string>>(new Set());
 
   const [feeTarget, setFeeTarget] = useState<{ id: string; name: string } | null>(null);
   const [feeAmount, setFeeAmount] = useState('');
@@ -135,6 +137,24 @@ export default function Dashboard() {
       overdueAfterDay: settings?.overdueAfterDay ?? 10,
     });
   }, [data, month, settings?.overdueAfterDay]);
+
+  // Drop an optimistic value once the stored record shows the same state.
+  useEffect(() => {
+    setPending((current) => {
+      const keys = Object.keys(current);
+      if (!keys.length) return current;
+      const stored = new Map(rows.map((row) => [row.student.id, isPaid(row)]));
+      const next = { ...current };
+      let changed = false;
+      for (const id of keys) {
+        if (stored.has(id) && stored.get(id) === current[id]) {
+          delete next[id];
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [rows]);
 
   const activeRows = useMemo(
     () => rows.filter((row) => row.student.status === 'active'),
@@ -189,7 +209,8 @@ export default function Dashboard() {
    * the row itself is the feedback.
    */
   const togglePaid = async (row: StudentRow) => {
-    if (busyId === row.student.id) return;
+    const id = row.student.id;
+    if (pendingRef.current.has(id)) return;
     if (row.student.status === 'inactive') {
       toast('This student is inactive — no fee is due.', 'info');
       return;
@@ -208,22 +229,29 @@ export default function Dashboard() {
       return;
     }
 
-    setBusyId(row.student.id);
+    // Flip the row now; the local write finishes in the same tap.
+    pendingRef.current.add(id);
+    setPending((current) => ({ ...current, [id]: !paid }));
     try {
       if (paid) {
-        await clearMonthPayments(row.student.id, month);
+        await clearMonthPayments(id, month);
       } else {
         await recordPayment({
-          studentId: row.student.id,
+          studentId: id,
           month,
           amount,
           method: 'cash',
         });
       }
     } catch (error) {
+      setPending((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
       toast(error instanceof Error ? error.message : 'Could not update this month.', 'error');
     } finally {
-      setBusyId(null);
+      pendingRef.current.delete(id);
     }
   };
 
@@ -537,17 +565,16 @@ export default function Dashboard() {
       {rows.length === 0 ? (
         <div data-tour="students" className="glass-tint mt-2 rounded-2xl border border-line card-shadow">
           <EmptyState
-            icon={Users}
             title="Add your first student"
-            description="A name, class and monthly fee is all it needs. TuitionBook then builds the fee records and payment history automatically — all on this device."
+            className="py-6"
             action={
               <button
                 type="button"
                 data-tour="add"
                 onClick={() => navigate('/add-students')}
-                className="tap inline-flex h-9 items-center gap-1.5 rounded-full border border-brand/30 bg-brand px-4 text-[13px] font-semibold text-[#04231b] shadow-[0_12px_24px_-16px_rgba(16,191,160,0.9)] hover:bg-brand-dark"
+                className="tap inline-flex h-12 items-center justify-center gap-2 rounded-full border border-brand/45 bg-brand px-8 text-[15px] font-semibold text-[#04231b] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_12px_26px_-16px_rgba(16,191,160,0.9)] hover:bg-brand-dark"
               >
-                <Plus className="size-4" aria-hidden />
+                <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
                 Add Student
               </button>
             }
@@ -572,11 +599,11 @@ export default function Dashboard() {
       ) : (
         <ul data-tour="students" className="stagger mt-4 space-y-3">
           {filtered.map((row) => {
-            const paid = isPaid(row);
+            const paid = pending[row.student.id] ?? isPaid(row);
             // Everything still owed — this month plus earlier ones — belongs on
             // the paid/unpaid button itself, so nothing is hidden or duplicated.
             const dueTotal = Math.round((row.balance + row.previousDue) * 100) / 100;
-            const busy = busyId === row.student.id;
+            const busy = pending[row.student.id] !== undefined;
             const hasBatch = Boolean(row.student.batchId) && row.batchName !== '—';
             const openDrawer = () => {
               setDrawerReminder(false);
@@ -621,54 +648,62 @@ export default function Dashboard() {
                     >
                       {row.student.name}
                     </p>
-                    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                      {classShort ? (
-                        <span className="inline-flex shrink-0 items-center rounded-[8px] bg-[#e4f7ef] px-2 py-[2px] text-[11px] font-bold uppercase leading-none tracking-[0.02em] text-[#0d7d68]">
-                          Class {classShort}
-                        </span>
-                      ) : null}
-                      {hasBatch ? (
-                        <>
-                          {classShort ? <span className="h-3 w-px shrink-0 bg-[#c3d2cd]" aria-hidden /> : null}
-                          <span className="min-w-0 text-[11.5px] font-medium leading-tight text-ink">
-                            Batch: {batchShort}
-                          </span>
-                        </>
-                      ) : null}
+                    <div className="mt-1 flex min-w-0 items-center gap-x-1.5 whitespace-nowrap">
+                      <span className="inline-flex shrink-0 items-center rounded-[9px] bg-[#e4f7ef] px-2.5 py-[3px] text-[12px] font-bold uppercase leading-none tracking-[0.02em] text-[#0d7d68]">
+                        Class {classShort || '—'}
+                      </span>
+                      <span className="min-w-0 text-[11.5px] font-medium leading-tight text-ink">
+                        Batch: {batchShort || '—'}
+                      </span>
                     </div>
                   </div>
-                  <span className="flex shrink-0 flex-col items-end justify-start gap-1.5 text-right">
-                    {paid ? (
-                      <>
-                        <span className="inline-flex items-center gap-2 rounded-full bg-success-soft px-3.5 py-1 text-[19px] font-bold leading-none text-success">
-                          <span
-                            className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-white"
-                            aria-hidden
-                          >
-                            <Check className="size-3" strokeWidth={4} />
-                          </span>
-                          Paid
-                        </span>
-                        {previousDueTotal > 0.5 ? (
-                          <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-bold leading-none text-danger">
-                            <AlertCircle className="size-[18px] shrink-0" strokeWidth={2.5} aria-hidden />
-                            {formatMoney(previousDueTotal)} Due
-                          </span>
-                        ) : null}
-                      </>
-                    ) : (
-                      <>
-                        <span className="num inline-flex items-center whitespace-nowrap text-[20px] font-bold leading-none tracking-[-0.01em] text-danger">
-                          {dueTotal > 0.5 ? `${formatMoney(dueTotal)} Due` : 'No fee yet'}
-                        </span>
+                  {/* Both states share one fixed-size cell and crossfade, so the
+                      row never changes height when the month is toggled. */}
+                  <span className="relative grid shrink-0 text-right">
+                    <span
+                      aria-hidden={paid || undefined}
+                      className={clsx(
+                        'col-start-1 row-start-1 flex flex-col items-end gap-1 transition-opacity duration-150 ease-out',
+                        paid ? 'pointer-events-none opacity-0' : 'opacity-100',
+                      )}
+                    >
+                      <span className="num flex h-6 items-center whitespace-nowrap text-[18px] font-bold leading-none tracking-[-0.01em] text-danger">
+                        {dueTotal > 0.5 ? `${formatMoney(dueTotal)} Due` : 'No fee yet'}
+                      </span>
+                      <span className="flex h-4 items-center gap-1 whitespace-nowrap text-[12px] font-medium leading-none text-danger">
                         {previousUnpaidMonths > 0 ? (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-medium leading-none text-danger">
-                            <AlertCircle className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+                          <>
+                            <AlertCircle className="size-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
                             {countLabel(previousUnpaidMonths)}
-                          </span>
+                          </>
                         ) : null}
-                      </>
-                    )}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden={!paid || undefined}
+                      className={clsx(
+                        'col-start-1 row-start-1 flex flex-col items-end gap-1 transition-opacity duration-150 ease-out',
+                        paid ? 'opacity-100' : 'pointer-events-none opacity-0',
+                      )}
+                    >
+                      <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-soft px-3 text-[16px] font-bold leading-none text-success">
+                        <span
+                          className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-success text-white"
+                          aria-hidden
+                        >
+                          <Check className="size-3" strokeWidth={4} />
+                        </span>
+                        Paid
+                      </span>
+                      <span className="num flex h-4 items-center gap-1 whitespace-nowrap text-[12px] font-bold leading-none text-danger">
+                        {previousDueTotal > 0.5 ? (
+                          <>
+                            <AlertCircle className="size-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
+                            {formatMoney(previousDueTotal)} Due
+                          </>
+                        ) : null}
+                      </span>
+                    </span>
                   </span>
                 </div>
 
@@ -712,26 +747,39 @@ export default function Dashboard() {
                           : `Tap to mark ${monthLabel(month)} paid`
                     }
                     className={clsx(
-                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-[14px] font-semibold transition-colors duration-200',
+                      'tap relative grid h-9 min-w-0 flex-1 place-items-center rounded-xl border px-1.5 text-[13px] font-semibold transition-colors duration-200',
                       paid
-                        ? 'border-success/45 bg-[#e7f9f1] text-success hover:border-success/60'
-                        : 'border-danger/45 bg-[#fff0ed] text-danger hover:border-danger/60',
-                      busy && 'soft-pulse',
+                        ? 'border-success/45 bg-[#e7f9f1] hover:border-success/60'
+                        : 'border-danger/45 bg-[#fff0ed] hover:border-danger/60',
                     )}
                   >
                     <span
+                      aria-hidden={paid || undefined}
                       className={clsx(
-                        'flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors duration-200',
-                        paid
-                          ? 'border-success bg-success text-white'
-                          : 'border-danger/60 bg-transparent text-transparent',
+                        'col-start-1 row-start-1 inline-flex min-w-0 max-w-full items-center justify-center gap-1 text-danger transition-opacity duration-200 ease-out',
+                        paid ? 'pointer-events-none opacity-0' : 'opacity-100',
                       )}
-                      aria-hidden
                     >
-                      <Check className="size-3" strokeWidth={4} />
+                      <span
+                        className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 border-danger/60 bg-transparent"
+                        aria-hidden
+                      />
+                      <span className="truncate">{needsFee(row) ? 'Set fee' : 'Mark paid'}</span>
                     </span>
-                    <span className="truncate">
-                      {paid ? 'Mark unpaid' : needsFee(row) ? 'Set fee' : 'Mark paid'}
+                    <span
+                      aria-hidden={!paid || undefined}
+                      className={clsx(
+                        'col-start-1 row-start-1 inline-flex min-w-0 max-w-full items-center justify-center gap-1 text-success transition-opacity duration-200 ease-out',
+                        paid ? 'opacity-100' : 'pointer-events-none opacity-0',
+                      )}
+                    >
+                      <span
+                        className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 border-success bg-success text-white"
+                        aria-hidden
+                      >
+                        <Check className="size-3" strokeWidth={4} />
+                      </span>
+                      <span className="truncate">Mark unpaid</span>
                     </span>
                   </button>
 

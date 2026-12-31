@@ -234,16 +234,6 @@ export function ReminderPanel({
         />
       )}
 
-      {allClear ? (
-        <p className="mt-2 text-[11px] leading-snug text-muted">
-          This student has no unpaid fee. Reminders are off until a fee is due.
-        </p>
-      ) : !phoneMissing ? (
-        <p className="mt-2 text-[10.5px] leading-snug text-muted">
-          These buttons open WhatsApp or Messages with the text filled in. You still press send
-          yourself — a website cannot send messages from your SIM automatically.
-        </p>
-      ) : null}
     </div>
   );
 }

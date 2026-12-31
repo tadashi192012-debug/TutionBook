@@ -110,12 +110,15 @@ export function BatchModal({
   classId,
   lockClass = false,
   batch = null,
+  onCreated,
 }: {
   open: boolean;
   onClose: () => void;
   classId?: string;
   lockClass?: boolean;
   batch?: Batch | null;
+  /** Gives the new batch to the caller, so a form can pick it at once. */
+  onCreated?: (batch: Batch) => void;
 }) {
   const { toast } = useApp();
   const classes = useLiveQuery(() => db.classes.toArray(), []) ?? [];
@@ -155,6 +158,7 @@ export function BatchModal({
       } else {
         const created = await createBatch(draft.classId, name);
         toast(`Batch "${created.name}" added.`);
+        onCreated?.(created);
       }
       onClose();
     } catch (error) {

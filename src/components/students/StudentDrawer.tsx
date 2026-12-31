@@ -348,7 +348,7 @@ export function StudentDrawer({
                 </span>
               </div>
 
-              <ul className="edge h-[268px] overflow-y-auto overscroll-contain rounded-xl border bg-surface/40">
+              <ul className="edge max-h-[268px] overflow-y-auto rounded-xl border bg-surface/40">
                 {history.length === 0 ? (
                   <li className="px-3 py-4 text-center text-[12.5px] text-muted">
                     No fee records yet. They appear from the month this student joined.

@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Modal } from '../ui/Modal';
-import { Reveal } from '../ui/Reveal';
 import { Button } from '../ui/Button';
 import { SelectField, TextField, Textarea } from '../ui/Field';
-import { TimeBox, emptyTimeRange, isValidHour, timeRangeLabel } from '../ui/TimeBox';
-import type { TimeRangeDraft } from '../ui/TimeBox';
+import { BatchModal } from '../classes/QuickAddModals';
 import { useApp } from '../../state/AppContext';
-import { createBatch, createStudent, updateStudent, STUDENT_NAME_MAX } from '../../lib/repo';
+import { createStudent, updateStudent, STUDENT_NAME_MAX } from '../../lib/repo';
 import { isValidISODate, todayISO } from '../../lib/date';
 import { parseMoney } from '../../lib/money';
 import { classFeeFor } from '../../lib/classFees';
@@ -87,16 +85,13 @@ export function StudentFormModal({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [newBatchOpen, setNewBatchOpen] = useState(false);
-  const [newBatch, setNewBatch] = useState<TimeRangeDraft>(emptyTimeRange());
-  const [batchBusy, setBatchBusy] = useState(false);
+  const [batchOpen, setBatchOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
     setErrors({});
-    setNewBatchOpen(false);
-    setNewBatch(emptyTimeRange());
+    setBatchOpen(false);
     if (student) {
       setForm({
         name: student.name,
@@ -141,30 +136,6 @@ export function StudentFormModal({
       delete next[key as keyof FieldErrors];
       return next;
     });
-  };
-
-  /** Batches belong to a class, so the inline form needs one picked first. */
-  const addBatchInline = async () => {
-    if (!form.classId) {
-      setNewBatchOpen(false);
-      setErrors((previous) => ({ ...previous, classId: 'Choose the class first, then add a batch.' }));
-      return;
-    }
-    if (!isValidHour(newBatch.start) || !isValidHour(newBatch.end)) return;
-    setBatchBusy(true);
-    try {
-      const created = await createBatch(form.classId, timeRangeLabel(newBatch));
-      update('batchId', created.id);
-      setNewBatch(emptyTimeRange());
-      setNewBatchOpen(false);
-      toast(`Batch “${created.name}” added.`);
-    } catch (caught) {
-      const message = caught instanceof Error ? caught.message : 'Could not add the batch.';
-      setError(message);
-      toast(message, 'error');
-    } finally {
-      setBatchBusy(false);
-    }
   };
 
   const submit = async () => {
@@ -220,6 +191,7 @@ export function StudentFormModal({
   };
 
   return (
+    <>
     <Modal
       open={open}
       onClose={onClose}
@@ -319,7 +291,7 @@ export function StudentFormModal({
           </SelectField>
         </div>
 
-        {batchChoices.length === 0 && !newBatchOpen ? (
+        {batchChoices.length === 0 ? (
           <button
             type="button"
             onClick={() => {
@@ -330,71 +302,14 @@ export function StudentFormModal({
                 }));
                 return;
               }
-              setNewBatchOpen(true);
+              setBatchOpen(true);
             }}
-            className="tap flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-brand/45 bg-brand-soft/60 text-[12px] font-semibold text-brand hover:border-brand/70 hover:bg-brand-soft"
+            className="tap flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-dashed border-brand/45 bg-brand-soft/60 text-[12.5px] font-semibold text-brand hover:border-brand/70 hover:bg-brand-soft"
           >
             <Plus className="size-3.5" strokeWidth={2.6} aria-hidden />
             Add batch
           </button>
         ) : null}
-
-        <Reveal open={newBatchOpen}>
-          <div className="space-y-2 rounded-xl border border-brand/30 bg-brand-soft/45 p-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-ink-soft">New batch time</span>
-              <button
-                type="button"
-                onClick={() => setNewBatchOpen(false)}
-                className="tap text-[11px] font-semibold text-muted hover:text-ink"
-              >
-                Cancel
-              </button>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <TimeBox
-                label="Batch start hour"
-                hour={newBatch.start}
-                meridiem={newBatch.startMeridiem}
-                onHour={(value) => setNewBatch((previous) => ({ ...previous, start: value }))}
-                onMeridiem={(value) =>
-                  setNewBatch((previous) => ({ ...previous, startMeridiem: value }))
-                }
-                onEnter={() => void addBatchInline()}
-              />
-              <span className="shrink-0 text-muted" aria-hidden>
-                –
-              </span>
-              <TimeBox
-                label="Batch end hour"
-                hour={newBatch.end}
-                meridiem={newBatch.endMeridiem}
-                onHour={(value) => setNewBatch((previous) => ({ ...previous, end: value }))}
-                onMeridiem={(value) =>
-                  setNewBatch((previous) => ({ ...previous, endMeridiem: value }))
-                }
-                onEnter={() => void addBatchInline()}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-[11.5px] text-muted">
-                {isValidHour(newBatch.start) && isValidHour(newBatch.end)
-                  ? `Batch name: ${timeRangeLabel(newBatch)}`
-                  : 'Type both hours, 1 to 12.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => void addBatchInline()}
-                disabled={
-                  batchBusy || !isValidHour(newBatch.start) || !isValidHour(newBatch.end)
-                }
-                className="tap inline-flex h-8 shrink-0 items-center rounded-lg border border-brand-dark/20 bg-brand px-2.5 text-[11.5px] font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
-              >
-                {batchBusy ? 'Adding…' : 'Add'}
-              </button>
-            </div>
-          </div>
-        </Reveal>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
@@ -460,5 +375,13 @@ export function StudentFormModal({
         ) : null}
       </div>
     </Modal>
+    <BatchModal
+      open={batchOpen}
+      onClose={() => setBatchOpen(false)}
+      classId={form.classId}
+      lockClass
+      onCreated={(created) => update('batchId', created.id)}
+    />
+    </>
   );
 }
