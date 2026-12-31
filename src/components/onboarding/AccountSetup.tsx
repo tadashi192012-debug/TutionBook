@@ -842,6 +842,7 @@ export function AccountSetup({
   if (step === 'batches') {
     return (
       <SetupBatches
+        names={plannedClasses}
         onBack={() => setStep('fees')}
         onDone={() => {
           if (authFirst || bookOnly) {
@@ -886,21 +887,11 @@ export function AccountSetup({
           New students get their class fee automatically.
         </p>
 
-        <div className="mt-6 flex gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setFeesError(null);
-              setStep('batches');
-            }}
-            className="tap flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-surface text-[14px] font-semibold text-ink shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_22px_-18px_rgba(9,61,45,0.5)] hover:border-line-strong hover:bg-neutral-50"
-          >
-            Skip
-          </button>
+        <div className="mt-6">
           <button
             type="button"
             onClick={submitFees}
-            className="tap flex h-12 flex-[1.4] items-center justify-center gap-2 rounded-full border border-brand/45 bg-brand text-[14px] font-semibold text-[#04231b] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_12px_26px_-16px_rgba(16,191,160,0.9)] hover:bg-brand-dark"
+            className="tap flex h-12 w-full items-center justify-center gap-2 rounded-full border border-brand/45 bg-brand text-[14px] font-semibold text-[#04231b] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_12px_26px_-16px_rgba(16,191,160,0.9)] hover:bg-brand-dark"
           >
             Continue
             <ArrowRight className="size-4" aria-hidden />
@@ -1126,19 +1117,33 @@ function SetupHeader({ percent, title, onBack }: { percent: number; title?: stri
 }
 
 /**
- * The last setup step: batches are optional. Every class gets a card with its
- * batches and the same Add batch box as the menu bar, with the class already
- * chosen. With no batch yet the button is Skip; after one batch it is Continue.
+ * The last setup step: one card per class in the range the teacher chose. Every
+ * class gets its batches and the same Add batch box as the menu bar, with the
+ * class already chosen.
  */
-function SetupBatches({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+function SetupBatches({
+  names,
+  onBack,
+  onDone,
+}: {
+  names: string[];
+  onBack: () => void;
+  onDone: () => void;
+}) {
   const classes = useLiveQuery(() => db.classes.toArray(), []) ?? [];
   const batches = useLiveQuery(() => db.batches.toArray(), []) ?? [];
   const [classId, setClassId] = useState<string | null>(null);
 
-  const sorted = [...classes].sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { numeric: true }),
-  );
-  const anyBatch = batches.length > 0;
+  // Only the classes from the chosen range. Older default classes that are
+  // still in the browser never show up here.
+  const sorted = [...names]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .flatMap((name) => {
+      const row = classes.find(
+        (candidate) => candidate.name.trim().toLowerCase() === name.trim().toLowerCase(),
+      );
+      return row ? [row] : [];
+    });
 
   return (
     <>
@@ -1146,8 +1151,8 @@ function SetupBatches({ onBack, onDone }: { onBack: () => void; onDone: () => vo
       <div className="step-slide-in flex w-full flex-col text-left pt-20">
 
       <p className="mx-auto mt-2 max-w-[340px] text-center text-[13px] leading-relaxed text-muted">
-        A batch is a time slot inside a class. This step is optional — skip it and add batches later
-        from Classes &amp; batches.
+        A batch is a time slot inside a class. You can also add batches later from Classes &amp;
+        batches.
       </p>
 
       <div className="mt-5 space-y-2.5">
@@ -1204,7 +1209,7 @@ function SetupBatches({ onBack, onDone }: { onBack: () => void; onDone: () => vo
           onClick={onDone}
           className="tap flex h-12 w-full items-center justify-center gap-2 rounded-full border border-brand/45 bg-brand text-[14px] font-semibold text-[#04231b] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_12px_26px_-16px_rgba(16,191,160,0.9)] hover:bg-brand-dark"
         >
-          {anyBatch ? 'Continue' : 'Skip'}
+          Continue
           <ArrowRight className="size-4" aria-hidden />
         </button>
       </div>

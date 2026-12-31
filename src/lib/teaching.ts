@@ -1,5 +1,5 @@
 import { db } from './db';
-import { createBatch, createClass } from './repo';
+import { createBatch, ensureClasses, prunePlanClasses } from './repo';
 import type { PortalClass } from './portal';
 
 /**
@@ -115,26 +115,20 @@ export function planSchedule(plan: TeachingPlan): string {
  */
 export async function applyTeachingPlan(plan: TeachingPlan): Promise<void> {
   const names = planClassNames(plan);
+  // Every class in the range is added in one write, so changing the range and
+  // pressing Continue never waits on one save per class.
+  await ensureClasses(names);
+  // Old default grades outside the chosen range are removed when unused, so
+  // the range chosen here is the class list used everywhere in the app.
+  await prunePlanClasses(names);
   const schedule = planSchedule(plan);
+  if (!schedule) return;
   const existing = await db.classes.toArray();
   const byName = new Map(existing.map((row) => [row.name.trim().toLowerCase(), row]));
 
   for (const name of names) {
-    const key = name.toLowerCase();
-    let row = byName.get(key);
-    if (!row) {
-      try {
-        row = await createClass(name);
-      } catch {
-        // Added elsewhere at the same moment; read it back below.
-        row = (await db.classes.toArray()).find(
-          (candidate) => candidate.name.trim().toLowerCase() === key,
-        );
-      }
-    }
+    const row = byName.get(name.toLowerCase());
     if (!row) continue;
-    byName.set(key, row);
-    if (!schedule) continue;
     const batches = await db.batches.where('classId').equals(row.id).toArray();
     if (batches.some((batch) => batch.name.trim().toLowerCase() === schedule.toLowerCase())) {
       continue;

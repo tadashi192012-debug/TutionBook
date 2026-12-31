@@ -365,6 +365,61 @@ export async function clearMonthPayments(studentId: string, month: string): Prom
 
 /* ------------------------- classes & batches ------------------------ */
 
+/**
+ * Adds any class name that is not there yet in one write. Missing classes are
+ * added with a single bulk add so a range of new classes never waits on one
+ * save per class.
+ */
+export async function ensureClasses(names: string[]): Promise<void> {
+  const wanted: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of names) {
+    const name = raw.trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    wanted.push(name);
+  }
+  if (!wanted.length) return;
+  await safeWrite(() =>
+    db.transaction('rw', db.classes, async () => {
+      const existing = await db.classes.toArray();
+      const have = new Set(existing.map((row) => row.name.trim().toLowerCase()));
+      const missing = wanted.filter((name) => !have.has(name.toLowerCase()));
+      if (!missing.length) return;
+      const now = Date.now();
+      await db.classes.bulkAdd(missing.map((name) => ({ id: uid('cls'), name, createdAt: now })));
+    }),
+  );
+}
+
+/**
+ * Drops old automatic grade classes (Class 1, Class 2, …) that sit outside the
+ * teacher's chosen range and that no student or batch uses. A class made by
+ * hand, or one that holds records, is never touched.
+ */
+export async function prunePlanClasses(names: string[]): Promise<void> {
+  const keep = new Set(names.map((name) => name.trim().toLowerCase()).filter(Boolean));
+  if (!keep.size) return;
+  await safeWrite(() =>
+    db.transaction('rw', [db.classes, db.batches, db.students], async () => {
+      const existing = await db.classes.toArray();
+      const drop: string[] = [];
+      for (const row of existing) {
+        const key = row.name.trim().toLowerCase();
+        if (keep.has(key) || !/^class\s+\d{1,2}$/.test(key)) continue;
+        const [studentCount, batchCount] = await Promise.all([
+          db.students.where('classId').equals(row.id).count(),
+          db.batches.where('classId').equals(row.id).count(),
+        ]);
+        if (studentCount === 0 && batchCount === 0) drop.push(row.id);
+      }
+      if (drop.length) await db.classes.bulkDelete(drop);
+    }),
+  );
+}
+
 export async function createClass(name: string): Promise<TuitionClass> {
   const trimmed = name.trim();
   if (!trimmed) throw new Error('Class name is required.');
@@ -455,6 +510,13 @@ export async function saveSettings(patch: Partial<AppSettings>): Promise<void> {
  * never shows the same class twice.
  */
 export async function ensureGradeClasses(): Promise<void> {
+  // The class range chosen during setup is the default for the whole book.
+  // Loaded on demand so this file does not import the teaching helpers at the
+  // top (they import this file).
+  const { readTeachingPlan, planClassNames } = await import('./teaching');
+  const plan = readTeachingPlan();
+  const planned = plan ? planClassNames(plan) : null;
+
   await safeWrite(() =>
     db.transaction('rw', [db.classes, db.batches, db.students], async () => {
       const existing = await db.classes.toArray();
@@ -487,12 +549,36 @@ export async function ensureGradeClasses(): Promise<void> {
       }
       if (unused.length) await db.classes.bulkDelete(unused);
 
-      const names = new Set(groups.keys());
+      const current = await db.classes.toArray();
+      const names = new Set(current.map((row) => row.name.trim().toLowerCase()));
+      const now = Date.now();
+
+      if (planned) {
+        // Only the classes the teacher picked belong in this book.
+        const missing = planned.filter((name) => !names.has(name.trim().toLowerCase()));
+        if (missing.length) {
+          await db.classes.bulkAdd(missing.map((name) => ({ id: uid('cls'), name, createdAt: now })));
+        }
+        // Remove old default grades that are outside the chosen range and unused.
+        const keep = new Set(planned.map((name) => name.trim().toLowerCase()));
+        const drop: string[] = [];
+        for (const row of current) {
+          const key = row.name.trim().toLowerCase();
+          if (keep.has(key) || !/^class\s+\d{1,2}$/.test(key)) continue;
+          const [studentCount, batchCount] = await Promise.all([
+            db.students.where('classId').equals(row.id).count(),
+            db.batches.where('classId').equals(row.id).count(),
+          ]);
+          if (studentCount === 0 && batchCount === 0) drop.push(row.id);
+        }
+        if (drop.length) await db.classes.bulkDelete(drop);
+        return;
+      }
+
       const missing = Array.from({ length: 9 }, (_, index) => `Class ${index + 3}`).filter(
         (name) => !names.has(name.toLowerCase()),
       );
       if (!missing.length) return;
-      const now = Date.now();
       await db.classes.bulkAdd(missing.map((name) => ({ id: uid('cls'), name, createdAt: now })));
     }),
   );

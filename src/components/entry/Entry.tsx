@@ -11,7 +11,7 @@ import { readAccount, saveAccount } from '../../lib/account';
 type Stage = 'splash' | 'hero' | 'welcome';
 
 /** The logo gets at least this long on screen, so it never flashes past. */
-export const SPLASH_MS = 400;
+export const SPLASH_MS = 1000;
 
 /**
  * The way into the app. The logo shows while the session is checked; a teacher

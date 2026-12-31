@@ -432,7 +432,7 @@ export default function Dashboard() {
       ) : null}
       <div
         data-tour="search"
-        className="edge flex h-[56px] min-w-0 items-center gap-2 rounded-full border border-line bg-white pl-3.5 pr-1.5 focus-within:border-brand/45 md:h-[60px] md:pl-3.5">
+        className="edge flex h-[56px] min-w-0 items-center gap-1.5 rounded-full border border-line bg-white pl-3 pr-1.5 focus-within:border-brand/45 md:h-[60px] md:gap-2 md:pl-3.5">
                   <Search className="size-[22px] shrink-0 text-brand md:size-[18px]" strokeWidth={2.4} aria-hidden />
         <input
           ref={searchInput}
@@ -449,7 +449,7 @@ export default function Dashboard() {
             }
             setChartHidden(true);
           }}
-          className="h-full min-w-0 flex-1 bg-transparent pl-1.5 pr-0.5 text-[16px] text-ink placeholder:text-[#5f7d73] focus:outline-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none md:text-[15px]"
+          className="h-full min-w-0 flex-1 bg-transparent pl-1 pr-0 text-[16px] text-ink placeholder:text-[#5f7d73] focus:outline-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none md:pl-1.5 md:pr-0.5 md:text-[15px]"
         />
         {search ? (
           <button
@@ -507,11 +507,11 @@ export default function Dashboard() {
       </div>
 
       <div className="px-2.5 pb-2 sm:px-[26px] md:px-8">
-      <div className="mt-[18px] flex items-center justify-between gap-2 px-0.5">
+      <div className="mt-[18px] flex items-center justify-between gap-1.5 px-0.5">
         <h2 className="shrink-0 whitespace-nowrap font-display text-[22px] font-bold leading-none tracking-[-0.025em] text-ink md:text-[18px]">
           Students
         </h2>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex min-w-0 items-center justify-end gap-1 md:gap-1.5">
           <FilterButton
             tone="unpaid"
             active={statusTab === 'unpaid'}
@@ -529,10 +529,10 @@ export default function Dashboard() {
             {paidCount > 0 ? <Count value={paidCount} /> : null}
           </FilterButton>
                       <label
-              className="tap glass-tint relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[14px] font-semibold text-ink hover:border-brand/40"
+              className="tap glass-tint relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 text-[12px] font-semibold text-ink hover:border-brand/40 md:gap-1.5 md:px-2.5 md:text-[14px]"
             title={`Change month — ${monthLabel(month)}`}
           >
-            <CalendarDays className="size-4 shrink-0 text-brand" aria-hidden />
+            <CalendarDays className="size-3.5 shrink-0 text-brand md:size-4" aria-hidden />
             <span className="whitespace-nowrap">{monthName(month)}</span>
             <input
               type="month"
@@ -623,7 +623,7 @@ export default function Dashboard() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-[19px] font-bold leading-tight tracking-[-0.015em] text-ink">
+                    <p className="break-words font-display text-[19px] font-bold leading-tight tracking-[-0.015em] text-ink">
                       {row.student.name}
                     </p>
                     <div className="mt-2.5 flex min-w-0 items-center gap-2">
@@ -661,12 +661,12 @@ export default function Dashboard() {
                       </>
                     ) : (
                       <>
-                        <span className="num inline-flex items-center gap-1.5 whitespace-nowrap text-[20px] font-bold leading-none tracking-[-0.01em] text-danger">
-                          <AlertCircle className="size-[26px] shrink-0" strokeWidth={2.4} aria-hidden />
+                        <span className="num inline-flex items-center whitespace-nowrap text-[20px] font-bold leading-none tracking-[-0.01em] text-danger">
                           {dueTotal > 0.5 ? `${formatMoney(dueTotal)} Due` : 'No fee yet'}
                         </span>
                         {previousUnpaidMonths > 0 ? (
-                          <span className="whitespace-nowrap text-[14px] font-medium leading-none text-danger">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-medium leading-none text-danger">
+                            <AlertCircle className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
                             {countLabel(previousUnpaidMonths)}
                           </span>
                         ) : null}
@@ -880,7 +880,7 @@ function MiniStat({ label, value }: { label: string; value: string }) {
 
 function Count({ value }: { value: number }) {
   return (
-    <span className="num -translate-y-[3px] text-[11px] font-semibold text-[#6f8f85]">{value}</span>
+    <span className="num -translate-y-[3px] text-[10px] font-semibold text-[#6f8f85] md:text-[11px]">{value}</span>
   );
 }
 
@@ -923,8 +923,10 @@ function ChipSelect({
   return (
     <label
       className={clsx(
-        'tap relative flex h-8 w-auto shrink-0 cursor-pointer items-center justify-between gap-1.5 rounded-full border px-3 font-semibold',
-        compact ? 'max-w-none text-[12px] tracking-[-0.01em]' : 'max-w-[130px] text-[13px]',
+        'tap relative flex h-8 w-auto shrink-0 cursor-pointer items-center justify-between gap-1 rounded-full border px-2 font-semibold md:gap-1.5 md:px-3',
+        compact
+          ? 'max-w-none text-[11.5px] tracking-[-0.01em] md:text-[12px]'
+          : 'max-w-[104px] text-[12px] md:max-w-[130px] md:text-[13px]',
         value
           ? 'border-brand/45 bg-[#eaf9f4] text-ink shadow-[0_1px_2px_rgba(9,61,45,0.08)]'
           : 'border-brand/30 bg-[#f1fbf7] text-ink hover:border-brand/55',
@@ -934,7 +936,7 @@ function ChipSelect({
         {hidePrefix ? null : <span className="font-medium text-brand">{prefix}:</span>}{' '}
         <span className="font-bold text-ink">{display}</span>
       </span>
-      <ChevronDown className="size-4 shrink-0 text-ink-soft/80" strokeWidth={2.4} aria-hidden />
+      <ChevronDown className="size-3 shrink-0 text-ink-soft/80 md:size-4" strokeWidth={2.4} aria-hidden />
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -969,14 +971,14 @@ function FilterButton({
       onClick={onClick}
       aria-pressed={active}
       className={clsx(
-        'tap flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold shadow-[0_2px_8px_-4px_rgba(9,61,45,0.12)]',
+        'tap flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-bold shadow-[0_2px_8px_-4px_rgba(9,61,45,0.12)] md:gap-1.5 md:px-3 md:text-[12.5px]',
         active
           ? activeClass
           : 'border-line bg-white text-ink shadow-xs hover:border-line-strong',
       )}
     >
       {children}
-      {active ? <X className="size-3 opacity-70" strokeWidth={3} aria-hidden /> : null}
+      {active ? <X className="size-2.5 opacity-70 md:size-3" strokeWidth={3} aria-hidden /> : null}
     </button>
   );
 }

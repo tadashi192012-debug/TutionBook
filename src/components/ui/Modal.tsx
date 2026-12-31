@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import clsx from 'clsx';
+import { lockBodyScroll } from '../../lib/scrollLock';
 
 const widths = {
   sm: 'max-w-md',
@@ -75,8 +76,7 @@ export function Modal({
       }
     };
     document.addEventListener('keydown', onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScroll = lockBodyScroll();
     // With keepKeyboard the first text box takes focus, so the phone keyboard
     // opens with the box and stays until Cancel or Save. Other boxes focus the
     // panel itself, never a text box, so the keyboard waits for a tap.
@@ -99,7 +99,7 @@ export function Modal({
     }, 30);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
       window.clearTimeout(timer);
     };
   }, [visible, keepKeyboard]);
