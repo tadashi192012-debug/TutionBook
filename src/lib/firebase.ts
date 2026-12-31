@@ -22,10 +22,6 @@ const config: FirebaseOptions = {
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '321177808113',
   appId: env.VITE_FIREBASE_APP_ID || '1:321177808113:web:c9efa07c9f91a4146c0d50',
   measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || undefined,
-  // Realtime Database — only the SMS automation queue and device status.
-  // Records still live in this browser's IndexedDB.
-  databaseURL:
-    env.VITE_FIREBASE_DATABASE_URL || 'https://tutu-2a34b-default-rtdb.firebaseio.com',
 };
 
 /** False only if the build was made without the Firebase values. */

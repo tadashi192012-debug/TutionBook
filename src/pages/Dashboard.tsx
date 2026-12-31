@@ -26,7 +26,6 @@ import { DonutChart } from '../components/charts/DonutChart';
 import { StudentFormModal } from '../components/students/StudentFormModal';
 import { StudentDrawer } from '../components/students/StudentDrawer';
 import { PaymentModal } from '../components/fees/PaymentModal';
-import { SmsAutomation } from '../components/sms/SmsAutomation';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -505,10 +504,6 @@ export default function Dashboard() {
           ))}
         </ChipSelect>
       </div>
-      </div>
-
-      <div className="mt-3 px-3 sm:px-[26px] md:px-8">
-        <SmsAutomation />
       </div>
 
       <div className="px-3 pb-2 sm:px-[26px] md:px-8">
