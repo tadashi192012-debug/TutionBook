@@ -1,0 +1,38 @@
+{
+  "_readme": [
+    "Replace this example with the real google-services.json from the Firebase console.",
+    "Firebase Console -> Project settings -> Your apps -> Add app -> Android.",
+    "Android package name: app.tuitionbook.smscompanion",
+    "Download google-services.json and save it as android-companion/app/google-services.json.",
+    "The file must contain the Realtime Database URL for project tutu-2a34b.",
+    "Never put service account keys or Admin SDK credentials in this app."
+  ],
+  "project_info": {
+    "project_number": "321177808113",
+    "firebase_url": "https://tutu-2a34b-default-rtdb.firebaseio.com",
+    "project_id": "tutu-2a34b",
+    "storage_bucket": "tutu-2a34b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:321177808113:android:REPLACE_WITH_REAL_APP_ID",
+        "android_client_info": {
+          "package_name": "app.tuitionbook.smscompanion"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD_nPwXSFxOy-lai_M0u9N4BKI1n59knc0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
