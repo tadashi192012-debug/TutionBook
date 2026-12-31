@@ -40,9 +40,31 @@
       name="description"
       content="TuitionBook keeps your students, monthly fees and dues in one private book. Works offline, stores data in your browser."
     />
+    <link rel="preload" as="image" href="/logo-loading.webp?v=2" fetchpriority="high" />
+    <style>
+      /* The loading screen is written here, not in the app bundle, so Chrome
+         paints it from the first bytes of the page. The app removes it when it
+         takes over the screen. */
+      #boot-splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f3fbf7;padding:0 24px}
+      #boot-splash img{display:block;height:auto;width:min(82vw,320px);animation:boot-rise .78s cubic-bezier(.22,1,.36,1) both}
+      @keyframes boot-rise{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+      #boot-splash .boot-bar{display:block;margin-top:40px;height:3px;width:144px;overflow:hidden;border-radius:9999px;background:rgba(16,191,160,.15)}
+      #boot-splash .boot-sweep{display:block;height:100%;width:50%;border-radius:9999px;background:#10bfa0;animation:boot-sweep 1.6s cubic-bezier(.45,0,.55,1) infinite}
+      @keyframes boot-sweep{0%{transform:translateX(-120%)}100%{transform:translateX(240%)}}
+      @media (prefers-reduced-motion: reduce){#boot-splash .boot-sweep,#boot-splash img{animation:none}}
+    </style>
   </head>
   <body>
+    <div id="boot-splash" aria-hidden="true">
+      <img src="/logo-loading.webp?v=2" alt="" width="640" height="220" fetchpriority="high" decoding="async" />
+      <span class="boot-bar"><span class="boot-sweep"></span></span>
+    </div>
     <div id="root"></div>
+    <script>
+      // Start of the loading screen, so the app knows how much of its one
+      // second is left when it mounts.
+      window.__tbBootAt = Date.now();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

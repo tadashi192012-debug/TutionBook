@@ -25,7 +25,6 @@ import { useNavigate } from 'react-router-dom';
 import { DonutChart } from '../components/charts/DonutChart';
 import { StudentFormModal } from '../components/students/StudentFormModal';
 import { StudentDrawer } from '../components/students/StudentDrawer';
-import { PaymentModal } from '../components/fees/PaymentModal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -98,7 +97,6 @@ export default function Dashboard() {
   const [drawerId, setDrawerId] = useState<string | null>(null);
   // Opens the drawer already scrolled to the send-message box.
   const [drawerReminder, setDrawerReminder] = useState(false);
-  const [paymentFor, setPaymentFor] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const [feeTarget, setFeeTarget] = useState<{ id: string; name: string } | null>(null);
@@ -175,18 +173,6 @@ export default function Dashboard() {
       // stays exactly where the tutor tapped it.
       .sort((a, b) => a.student.name.localeCompare(b.student.name));
   }, [rows, deferredSearch, classFilter, batchFilter, statusTab]);
-
-  const studentOptions = useMemo(
-    () =>
-      activeRows
-        .map((row) => ({
-          id: row.student.id,
-          label: `${row.student.name}${row.className !== '—' ? ` · ${row.className}` : ''}`,
-          balance: row.balance,
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [activeRows],
-  );
 
   const classFilterLabel = classFilter
     ? shortLabel(data?.classes.find((row) => row.id === classFilter)?.name ?? 'Class', /^class\s+/i)
@@ -439,7 +425,7 @@ export default function Dashboard() {
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search name"
+          placeholder="Search"
           aria-label="Search students"
           onFocus={() => {
             // The clear button hands focus back without hiding the chart.
@@ -508,7 +494,7 @@ export default function Dashboard() {
 
       <div className="px-2.5 pb-2 sm:px-[26px] md:px-8">
       <div className="mt-[18px] flex items-center justify-between gap-1.5 px-0.5">
-        <h2 className="shrink-0 whitespace-nowrap font-display text-[22px] font-bold leading-none tracking-[-0.025em] text-ink md:text-[18px]">
+        <h2 className="shrink-0 whitespace-nowrap font-display text-[22px] font-medium leading-none tracking-[-0.025em] text-ink md:text-[18px]">
           Students
         </h2>
         <div className="flex min-w-0 items-center justify-end gap-1 md:gap-1.5">
@@ -623,19 +609,30 @@ export default function Dashboard() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="break-words font-display text-[19px] font-bold leading-tight tracking-[-0.015em] text-ink">
+                    <p
+                      className={clsx(
+                        'min-h-[24px] break-words font-display font-bold leading-tight tracking-[-0.015em] text-ink',
+                        row.student.name.length > 26
+                          ? 'text-[14px]'
+                          : row.student.name.length > 18
+                            ? 'text-[16px]'
+                            : 'text-[19px]',
+                      )}
+                    >
                       {row.student.name}
                     </p>
-                    <div className="mt-2.5 flex min-w-0 items-center gap-2">
+                    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                       {classShort ? (
-                        <span className="inline-flex shrink-0 items-center rounded-[9px] bg-[#e4f7ef] px-2.5 py-[3px] text-[12.5px] font-bold uppercase leading-none tracking-[0.02em] text-[#0d7d68]">
+                        <span className="inline-flex shrink-0 items-center rounded-[8px] bg-[#e4f7ef] px-2 py-[2px] text-[11px] font-bold uppercase leading-none tracking-[0.02em] text-[#0d7d68]">
                           Class {classShort}
                         </span>
                       ) : null}
                       {hasBatch ? (
                         <>
-                          {classShort ? <span className="h-3.5 w-px shrink-0 bg-[#c3d2cd]" aria-hidden /> : null}
-                          <span className="truncate text-[13px] font-medium leading-none text-ink">Batch: {batchShort}</span>
+                          {classShort ? <span className="h-3 w-px shrink-0 bg-[#c3d2cd]" aria-hidden /> : null}
+                          <span className="min-w-0 text-[11.5px] font-medium leading-tight text-ink">
+                            Batch: {batchShort}
+                          </span>
                         </>
                       ) : null}
                     </div>
@@ -696,7 +693,7 @@ export default function Dashboard() {
                     )}
                   >
                     <Bell className="size-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
-                    <span className="truncate">Sent Reminder</span>
+                    <span className="truncate">Reminder</span>
                   </button>
 
                   <button
@@ -818,17 +815,7 @@ export default function Dashboard() {
           setEditingStudent(student);
           setAddOpen(true);
         }}
-        onRecordPayment={(id) => setPaymentFor(id)}
         onDeleted={() => setDrawerId(null)}
-      />
-
-      <PaymentModal
-        open={Boolean(paymentFor)}
-        onClose={() => setPaymentFor(null)}
-        students={studentOptions}
-        studentId={paymentFor}
-        month={month}
-        balanceByStudent={Object.fromEntries(rows.map((row) => [row.student.id, row.balance]))}
       />
 
       {celebrate ? (

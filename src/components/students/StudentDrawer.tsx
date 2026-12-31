@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import {
-  ArrowDown,
-  BellRing,
-  Check,
-  Pencil,
-  Phone,
-  Trash2,
-  Wallet,
-  X,
-} from 'lucide-react';
+import { ArrowDown, BellRing, Check, Pencil, Phone, Trash2, X } from 'lucide-react';
 import clsx from 'clsx';
 import { Drawer } from '../ui/Drawer';
 import { Button } from '../ui/Button';
@@ -44,12 +35,11 @@ interface HistoryMonth {
 }
 
 export function StudentDrawer({
-  studentId,
+  studentId: openId,
   month,
   focusReminder = false,
   onClose,
   onEdit,
-  onRecordPayment,
   onDeleted,
 }: {
   studentId: string | null;
@@ -58,9 +48,13 @@ export function StudentDrawer({
   focusReminder?: boolean;
   onClose: () => void;
   onEdit: (student: Student) => void;
-  onRecordPayment: (studentId: string) => void;
   onDeleted?: () => void;
 }) {
+  // Keep the last student while the panel slides out, so the close animation
+  // plays with the same content on screen.
+  const lastIdRef = useRef<string | null>(null);
+  if (openId) lastIdRef.current = openId;
+  const studentId = openId ?? lastIdRef.current;
   const { settings, toast } = useApp();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busyMonth, setBusyMonth] = useState<string | null>(null);
@@ -271,7 +265,7 @@ export function StudentDrawer({
   return (
     <>
       <Drawer
-        open={Boolean(studentId)}
+        open={Boolean(openId)}
         onClose={onClose}
         title={<span className="text-[19px] leading-tight">{student?.name ?? 'Student'}</span>}
         subtitle={
@@ -328,6 +322,19 @@ export function StudentDrawer({
                   </button>
                 </div>
               </div>
+            </section>
+
+            <section ref={reminderRef} className="scroll-mt-2">
+              <ReminderPanel
+                student={student}
+                className={className}
+                month={month}
+                outstanding={totalOutstanding}
+                language={language}
+                onLanguageChange={setLanguage}
+                message={message}
+                onMessageChange={setMessage}
+              />
             </section>
 
             <section>
@@ -567,34 +574,14 @@ export function StudentDrawer({
               )}
             </section>
 
-            <section ref={reminderRef} className="scroll-mt-2">
-              <ReminderPanel
-                student={student}
-                className={className}
-                month={month}
-                outstanding={totalOutstanding}
-                language={language}
-                onLanguageChange={setLanguage}
-                message={message}
-                onMessageChange={setMessage}
-                onSetNumber={() => onEdit(student)}
-              />
-            </section>
-
-            <div className="space-y-2 pt-1">
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="primary" onClick={() => onRecordPayment(student.id)}>
-                  <Wallet className="size-3.5" aria-hidden />
-                  Record payment
-                </Button>
-                <Button onClick={() => onEdit(student)}>
-                  <Pencil className="size-3.5" aria-hidden />
-                  Edit details
-                </Button>
-              </div>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Button variant="primary" onClick={() => onEdit(student)}>
+                <Pencil className="size-3.5" aria-hidden />
+                Edit details
+              </Button>
               <Button
                 variant="danger-ghost"
-                className="w-full justify-center"
+                className="justify-center"
                 onClick={() => setConfirmDelete(true)}
               >
                 <Trash2 className="size-3.5" aria-hidden />

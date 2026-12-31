@@ -14,6 +14,24 @@ type Stage = 'splash' | 'hero' | 'welcome';
 export const SPLASH_MS = 1000;
 
 /**
+ * Milliseconds left for the loading screen. The count starts when index.html
+ * first paints the logo (window.__tbBootAt), so the app and the logo load
+ * together instead of one waiting for the other.
+ */
+export function splashRemaining(): number {
+  if (typeof window === 'undefined') return 0;
+  const started = (window as Window & { __tbBootAt?: number }).__tbBootAt;
+  if (!started) return SPLASH_MS;
+  return Math.max(0, SPLASH_MS - (Date.now() - started));
+}
+
+/** Remove the loading screen written in index.html. It is shown only once per page load. */
+export function dismissBootSplash() {
+  if (typeof document === 'undefined') return;
+  document.getElementById('boot-splash')?.remove();
+}
+
+/**
  * The way into the app. The logo shows while the session is checked; a teacher
  * who is already signed in (or set up on this device before) goes straight to
  * the dashboard, everyone else lands on the welcome screen.
@@ -26,7 +44,7 @@ export default function Entry() {
   const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashDone(true), SPLASH_MS);
+    const timer = window.setTimeout(() => setSplashDone(true), splashRemaining());
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -83,7 +101,15 @@ export default function Entry() {
     setStage(known ? 'welcome' : 'hero');
   }, [stage, splashDone, checkDone, known]);
 
-  if (stage === 'splash') return <Splash />;
+  // The loading screen from index.html stays on top until the checks finish.
+  useEffect(() => {
+    if (stage !== 'splash') dismissBootSplash();
+  }, [stage]);
+
+  // The loading screen is written in index.html, so it shows only once.
+  if (stage === 'splash') {
+    return <div className="min-h-screen bg-[#f3fbf7]" aria-hidden />;
+  }
   if (stage === 'hero') return <HeroStage onStart={() => setStage('welcome')} />;
   if (stage === 'welcome' && known) return <Navigate to="/app" replace />;
 

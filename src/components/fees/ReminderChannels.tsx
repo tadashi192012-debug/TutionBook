@@ -1,6 +1,5 @@
-import { Phone } from 'lucide-react';
 import clsx from 'clsx';
-import { gmailLink, smsLink, whatsappLink } from '../../lib/reminders';
+import { smsLink, whatsappLink } from '../../lib/reminders';
 
 function WhatsAppLogo() {
   return (
@@ -25,64 +24,23 @@ function MessagesLogo() {
   );
 }
 
-function GmailLogo() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-      <path
-        fill="#EA4335"
-        d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457Z"
-      />
-    </svg>
-  );
-}
-
 const boxBase =
   'flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-medium';
 
-/** WhatsApp, Google Messages and Gmail shortcuts that open with the reminder text. */
+/** WhatsApp and Messages shortcuts that open with the reminder text. */
 export function ReminderChannels({
   phone,
   message,
-  studentName,
   disabled = false,
-  onSetNumber,
   className,
 }: {
   phone: string;
   message: string;
-  studentName: string;
   /** True when the student owes nothing — the boxes grey out and do nothing. */
   disabled?: boolean;
-  onSetNumber?: () => void;
   className?: string;
 }) {
-  if (!disabled && !phone.trim()) {
-    if (onSetNumber) {
-      return (
-        <div className={className}>
-          <button
-            type="button"
-            onClick={onSetNumber}
-            className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-neutral-50 px-3 py-2.5 text-[12.5px] font-semibold text-ink-soft transition-colors hover:border-brand/40 hover:bg-brand-soft/40 hover:text-brand"
-          >
-            <Phone className="size-4" aria-hidden />
-            Set the number to send messages
-          </button>
-        </div>
-      );
-    }
-    return (
-      <div className={className}>
-        <div
-          aria-disabled="true"
-          className={clsx(boxBase, 'border-line bg-neutral-50 text-muted')}
-        >
-          <Phone className="size-4" aria-hidden />
-          Set the number to send messages
-        </div>
-      </div>
-    );
-  }
+  if (!phone.trim() && !disabled) return null;
 
   const channels = [
     {
@@ -98,19 +56,11 @@ export function ReminderChannels({
       href: smsLink(phone, message),
       icon: <MessagesLogo />,
       external: false,
-      disabled: disabled || !phone.trim(),
-    },
-    {
-      key: 'gmail',
-      label: 'Gmail',
-      href: gmailLink(studentName, message),
-      icon: <GmailLogo />,
-      external: true,
     },
   ];
 
   return (
-    <div className={clsx('grid grid-cols-3 gap-2', className)}>
+    <div className={clsx('grid grid-cols-2 gap-2', className)}>
       {channels.map((channel) =>
         disabled ? (
           <span

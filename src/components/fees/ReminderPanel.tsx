@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Segmented } from '../ui/Segmented';
 import { useApp } from '../../state/AppContext';
 import { buildReminder } from '../../lib/reminders';
+import { updateStudent } from '../../lib/repo';
 import { ReminderChannels } from './ReminderChannels';
 import { formatMoney } from '../../lib/money';
 import type { Student } from '../../lib/types';
@@ -23,8 +24,9 @@ const FALLBACK_SETTINGS = {
 };
 
 /**
- * Send reminder box: the editable message plus WhatsApp / Messages / Gmail
- * shortcuts. When the student is all clear it greys out and does not work.
+ * Send reminder box: the editable message plus WhatsApp / Messages shortcuts.
+ * Without a phone number it shows a small box to save one first. When the
+ * student is all clear it greys out and does not work.
  */
 export function ReminderPanel({
   student,
@@ -35,7 +37,6 @@ export function ReminderPanel({
   onLanguageChange,
   message: controlledMessage,
   onMessageChange,
-  onSetNumber,
 }: {
   student: Student;
   className?: string;
@@ -45,7 +46,6 @@ export function ReminderPanel({
   onLanguageChange?: (value: 'en' | 'bn') => void;
   message?: string;
   onMessageChange?: (value: string) => void;
-  onSetNumber?: () => void;
 }) {
   const { settings, toast } = useApp();
   const [internalLanguage, setInternalLanguage] = useState<'en' | 'bn'>(
@@ -65,6 +65,31 @@ export function ReminderPanel({
   };
 
   const allClear = Math.round(outstanding * 100) / 100 <= 0;
+  const [phoneInput, setPhoneInput] = useState('');
+  const [savingPhone, setSavingPhone] = useState(false);
+  const phoneMissing = !allClear && !student.guardianPhone.trim();
+
+  useEffect(() => {
+    setPhoneInput('');
+  }, [student.id]);
+
+  const savePhone = async () => {
+    const value = phoneInput.trim();
+    if (value.replace(/\D/g, '').length < 6) {
+      toast('Enter a valid phone number.', 'error');
+      return;
+    }
+    setSavingPhone(true);
+    try {
+      await updateStudent(student.id, { guardianPhone: value });
+      toast('Phone number saved.');
+      setPhoneInput('');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not save the phone number.', 'error');
+    } finally {
+      setSavingPhone(false);
+    }
+  };
 
   useEffect(() => {
     // A controlled parent builds the message itself.
@@ -168,25 +193,57 @@ export function ReminderPanel({
         </>
       )}
 
-      <ReminderChannels
-        className="mt-2"
-        phone={student.guardianPhone}
-        message={message}
-        studentName={student.name}
-        disabled={allClear}
-        onSetNumber={onSetNumber}
-      />
+      {phoneMissing ? (
+        <div className="mt-2 rounded-xl border border-line bg-neutral-50/70 p-3">
+          <p className="text-[12.5px] font-semibold text-ink">
+            Add a phone number for this reminder
+          </p>
+          <p className="mt-0.5 text-[11px] leading-snug text-muted">
+            Save the guardian number here. The reminder opens in WhatsApp or Messages with it,
+            and the number is saved in the student details.
+          </p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <input
+              type="tel"
+              inputMode="tel"
+              value={phoneInput}
+              onChange={(event) => setPhoneInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') void savePhone();
+              }}
+              placeholder="Phone number"
+              aria-label="Guardian phone number"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-white px-2.5 text-[13px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+            />
+            <Button
+              variant="primary"
+              className="h-10 px-4"
+              onClick={() => void savePhone()}
+              disabled={savingPhone || !phoneInput.trim()}
+            >
+              {savingPhone ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <ReminderChannels
+          className="mt-2"
+          phone={student.guardianPhone}
+          message={message}
+          disabled={allClear}
+        />
+      )}
 
       {allClear ? (
         <p className="mt-2 text-[11px] leading-snug text-muted">
           This student has no unpaid fee. Reminders are off until a fee is due.
         </p>
-      ) : (
+      ) : !phoneMissing ? (
         <p className="mt-2 text-[10.5px] leading-snug text-muted">
-          These buttons open WhatsApp, Messages or Gmail with the text filled in. You still press
-          send yourself — a website cannot send messages from your SIM automatically.
+          These buttons open WhatsApp or Messages with the text filled in. You still press send
+          yourself — a website cannot send messages from your SIM automatically.
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

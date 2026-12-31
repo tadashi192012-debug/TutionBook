@@ -27,7 +27,7 @@ const Install = lazy(() => import('./pages/Install'));
 const InstallGuide = lazy(() =>
   import('./components/install/InstallGuide').then((module) => ({ default: module.InstallGuide })),
 );
-import Entry, { Splash, SPLASH_MS } from './components/entry/Entry';
+import Entry, { dismissBootSplash, splashRemaining } from './components/entry/Entry';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { resolveSession } from './lib/session';
 import { isPortalCode } from './lib/linkCode';
@@ -148,7 +148,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
 
 function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
-  const { month } = useApp();
+  const { month, setChartHidden } = useApp();
   const location = useLocation();
 
   /** The book setup takes the top bar: no menu, no month calendar there. */
@@ -177,6 +177,47 @@ function AppShell() {
     // crawl the whole list back up before the new page is readable.
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
+
+  // On the home screen a right swipe from the left edge opens the menu.
+  useEffect(() => {
+    if (setupOpen || location.pathname !== '/app' || navOpen) return;
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    const onStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        tracking = false;
+        return;
+      }
+      const touch = event.touches[0];
+      tracking = touch.clientX <= 40;
+      startX = touch.clientX;
+      startY = touch.clientY;
+    };
+    const onEnd = (event: TouchEvent) => {
+      if (!tracking) return;
+      tracking = false;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (dx > 60 && dx > Math.abs(dy) * 1.5) {
+        setChartHidden(false);
+        setNavOpen(true);
+      }
+    };
+    const onCancel = () => {
+      tracking = false;
+    };
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    window.addEventListener('touchcancel', onCancel, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+      window.removeEventListener('touchcancel', onCancel);
+    };
+  }, [setupOpen, location.pathname, navOpen, setChartHidden]);
 
   return (
     <div className="min-h-full">
@@ -260,7 +301,7 @@ function BrowserGate() {
   const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashDone(true), SPLASH_MS);
+    const timer = window.setTimeout(() => setSplashDone(true), splashRemaining());
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -276,7 +317,13 @@ function BrowserGate() {
     };
   }, []);
 
-  if (!splashDone || !checkDone) return <Splash />;
+  const ready = splashDone && checkDone;
+  useEffect(() => {
+    if (ready) dismissBootSplash();
+  }, [ready]);
+  // The loading screen from index.html shows once; this screen stays empty
+  // behind it until the one second and the sign-in check are both done.
+  if (!ready) return <div className="min-h-screen bg-[#f3fbf7]" aria-hidden />;
   if (known) return <Navigate to="/app" replace />;
   return (
     <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
@@ -286,6 +333,16 @@ function BrowserGate() {
 }
 
 export default function App() {
+  // The loading screen in index.html shows once per page load. The routes that
+  // start with it (/, /login, /pwahome) remove it when their checks finish;
+  // every other route removes it as soon as the app shell is ready.
+  useEffect(() => {
+    const path = window.location.pathname;
+    if (path !== '/' && path !== '/login' && path !== '/pwahome') {
+      dismissBootSplash();
+    }
+  }, []);
+
   return (
     <ErrorBoundary>
       <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
