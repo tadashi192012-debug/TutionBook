@@ -398,7 +398,7 @@ export default function Dashboard() {
       <div
         className={clsx(
           clsx(
-            'px-3 pb-2 pt-3 sm:px-[26px] md:px-8',
+            'px-2.5 pb-2 pt-3 sm:px-[26px] md:px-8',
             drawerId === null ? 'sticky top-[61px] z-10' : 'relative z-10',
           ),
           // The strip itself is filled, so rows never show through the padding
@@ -432,8 +432,8 @@ export default function Dashboard() {
       ) : null}
       <div
         data-tour="search"
-        className="edge flex h-[56px] min-w-0 items-center gap-1 rounded-full border border-line bg-white pl-2 pr-1 focus-within:border-brand/45 md:h-[60px] md:pl-3.5">
-                  <Search className="size-[17px] shrink-0 text-brand/75 md:size-[18px]" aria-hidden />
+        className="edge flex h-[56px] min-w-0 items-center gap-2 rounded-full border border-line bg-white pl-3.5 pr-1.5 focus-within:border-brand/45 md:h-[60px] md:pl-3.5">
+                  <Search className="size-[22px] shrink-0 text-brand md:size-[18px]" strokeWidth={2.4} aria-hidden />
         <input
           ref={searchInput}
           type="search"
@@ -449,7 +449,7 @@ export default function Dashboard() {
             }
             setChartHidden(true);
           }}
-          className="h-full min-w-0 flex-1 bg-transparent pl-1.5 pr-0.5 text-[14.5px] text-ink placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none md:text-[15px]"
+          className="h-full min-w-0 flex-1 bg-transparent pl-1.5 pr-0.5 text-[16px] text-ink placeholder:text-[#5f7d73] focus:outline-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none md:text-[15px]"
         />
         {search ? (
           <button
@@ -506,9 +506,9 @@ export default function Dashboard() {
       </div>
       </div>
 
-      <div className="px-3 pb-2 sm:px-[26px] md:px-8">
-      <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5">
-        <h2 className="shrink-0 whitespace-nowrap font-display text-[17px] font-semibold leading-none tracking-[-0.015em] text-ink md:text-[18px]">
+      <div className="px-2.5 pb-2 sm:px-[26px] md:px-8">
+      <div className="mt-[18px] flex items-center justify-between gap-2 px-0.5">
+        <h2 className="shrink-0 whitespace-nowrap font-display text-[22px] font-bold leading-none tracking-[-0.025em] text-ink md:text-[18px]">
           Students
         </h2>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -529,10 +529,10 @@ export default function Dashboard() {
             {paidCount > 0 ? <Count value={paidCount} /> : null}
           </FilterButton>
                       <label
-              className="tap glass-tint relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-semibold text-ink-soft hover:border-brand/40 hover:text-ink"
+              className="tap glass-tint relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[14px] font-semibold text-ink hover:border-brand/40"
             title={`Change month — ${monthLabel(month)}`}
           >
-            <CalendarDays className="size-3.5 shrink-0 text-brand" aria-hidden />
+            <CalendarDays className="size-4 shrink-0 text-brand" aria-hidden />
             <span className="whitespace-nowrap">{monthName(month)}</span>
             <input
               type="month"
@@ -584,7 +584,7 @@ export default function Dashboard() {
           </button>
         </div>
       ) : (
-        <ul data-tour="students" className="stagger mt-2 space-y-2">
+        <ul data-tour="students" className="stagger mt-4 space-y-3">
           {filtered.map((row) => {
             const paid = isPaid(row);
             // Everything still owed — this month plus earlier ones — belongs on
@@ -619,56 +619,54 @@ export default function Dashboard() {
                     openDrawer();
                   }
                 }}
-                className="edge cursor-pointer rounded-2xl border border-line bg-surface/80 px-3.5 py-3 shadow-[0_2px_10px_-4px_rgba(9,61,45,0.14)] transition-colors duration-200 hover:border-brand/35 hover:bg-white focus-visible:border-brand/50 focus-visible:outline-none"
+                className="edge cursor-pointer rounded-[20px] border border-line bg-white px-3 pb-[10px] pt-3.5 transition-colors duration-200 hover:border-brand/35 focus-visible:border-brand/50 focus-visible:outline-none"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <p className="truncate font-display text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">
-                        {row.student.name}
-                      </p>
+                    <p className="truncate font-display text-[19px] font-bold leading-tight tracking-[-0.015em] text-ink">
+                      {row.student.name}
+                    </p>
+                    <div className="mt-2.5 flex min-w-0 items-center gap-2">
                       {classShort ? (
-                        <span className="inline-flex shrink-0 items-center rounded-full bg-brand/15 px-1.5 py-[2px] text-[9.5px] font-bold uppercase leading-none tracking-[0.07em] text-[#0b6b55]">
+                        <span className="inline-flex shrink-0 items-center rounded-[9px] bg-[#e4f7ef] px-2.5 py-[3px] text-[12.5px] font-bold uppercase leading-none tracking-[0.02em] text-[#0d7d68]">
                           Class {classShort}
                         </span>
                       ) : null}
-                    </div>
-                    <div className="mt-1 flex min-h-[20px] min-w-0 items-center gap-2 text-[12.5px] text-ink-soft">
                       {hasBatch ? (
                         <>
-                          <span className="h-3.5 w-px shrink-0 bg-line-strong" aria-hidden />
-                          <span className="truncate">Batch: {batchShort}</span>
+                          {classShort ? <span className="h-3.5 w-px shrink-0 bg-[#c3d2cd]" aria-hidden /> : null}
+                          <span className="truncate text-[13px] font-medium leading-none text-ink">Batch: {batchShort}</span>
                         </>
                       ) : null}
                     </div>
                   </div>
-                  <span className="flex shrink-0 flex-col items-end justify-start gap-1 text-right">
+                  <span className="flex shrink-0 flex-col items-end justify-start gap-1.5 text-right">
                     {paid ? (
                       <>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[12.5px] font-bold leading-none text-[#0b6b47]">
+                        <span className="inline-flex items-center gap-2 rounded-full bg-success-soft px-3.5 py-1 text-[19px] font-bold leading-none text-success">
                           <span
-                            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-success text-white"
+                            className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-white"
                             aria-hidden
                           >
-                            <Check className="size-2.5" strokeWidth={4} />
+                            <Check className="size-3" strokeWidth={4} />
                           </span>
                           Paid
                         </span>
                         {previousDueTotal > 0.5 ? (
-                          <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold leading-tight text-danger">
-                            <AlertCircle className="size-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
+                          <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-bold leading-none text-danger">
+                            <AlertCircle className="size-[18px] shrink-0" strokeWidth={2.5} aria-hidden />
                             {formatMoney(previousDueTotal)} Due
                           </span>
                         ) : null}
                       </>
                     ) : (
                       <>
-                        <span className="num inline-flex items-center gap-1 whitespace-nowrap text-[16px] font-bold leading-tight tracking-[-0.01em] text-danger">
-                          <AlertCircle className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+                        <span className="num inline-flex items-center gap-1.5 whitespace-nowrap text-[20px] font-bold leading-none tracking-[-0.01em] text-danger">
+                          <AlertCircle className="size-[26px] shrink-0" strokeWidth={2.4} aria-hidden />
                           {dueTotal > 0.5 ? `${formatMoney(dueTotal)} Due` : 'No fee yet'}
                         </span>
                         {previousUnpaidMonths > 0 ? (
-                          <span className="whitespace-nowrap text-[11.5px] font-medium leading-tight text-danger/85">
+                          <span className="whitespace-nowrap text-[14px] font-medium leading-none text-danger">
                             {countLabel(previousUnpaidMonths)}
                           </span>
                         ) : null}
@@ -677,7 +675,7 @@ export default function Dashboard() {
                   </span>
                 </div>
 
-                <div className="mt-2 flex items-stretch gap-1.5">
+                <div className="mt-5 flex items-stretch gap-2">
                   <button
                     type="button"
                     disabled={busy || paid}
@@ -691,13 +689,13 @@ export default function Dashboard() {
                         : 'Open the message box and send the reminder'
                     }
                     className={clsx(
-                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11.5px] font-semibold transition-colors duration-200',
+                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-[14px] font-semibold transition-colors duration-200',
                       paid
-                        ? 'cursor-default border-line bg-surface text-ink-soft/60'
-                        : 'border-brand/40 bg-brand-soft/60 text-brand-dark hover:border-brand/70 hover:bg-brand-soft',
+                        ? 'cursor-default border-[#d6e0dc] bg-[#f7faf9] text-[#7c8d87]'
+                        : 'border-brand/45 bg-[#e9faf4] text-[#0e9f83] hover:border-brand/70',
                     )}
                   >
-                    <Bell className="size-3 shrink-0" strokeWidth={2.4} aria-hidden />
+                    <Bell className="size-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
                     <span className="truncate">Sent Reminder</span>
                   </button>
 
@@ -717,19 +715,19 @@ export default function Dashboard() {
                           : `Tap to mark ${monthLabel(month)} paid`
                     }
                     className={clsx(
-                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11.5px] font-semibold transition-colors duration-200',
+                      'tap flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-[14px] font-semibold transition-colors duration-200',
                       paid
-                        ? 'border-success/40 bg-success-soft text-success hover:border-success/60'
-                        : 'border-danger/40 bg-danger-soft text-danger hover:border-danger/60',
+                        ? 'border-success/45 bg-[#e7f9f1] text-success hover:border-success/60'
+                        : 'border-danger/45 bg-[#fff0ed] text-danger hover:border-danger/60',
                       busy && 'soft-pulse',
                     )}
                   >
                     <span
                       className={clsx(
-                        'flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-200',
+                        'flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors duration-200',
                         paid
                           ? 'border-success bg-success text-white'
-                          : 'border-danger/50 bg-transparent text-transparent',
+                          : 'border-danger/60 bg-transparent text-transparent',
                       )}
                       aria-hidden
                     >
@@ -748,9 +746,9 @@ export default function Dashboard() {
                     }}
                     aria-label={`More for ${row.student.name}`}
                     title="More"
-                    className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition-colors duration-200 hover:border-brand/40 hover:text-brand"
+                    className="tap flex h-9 w-[42px] shrink-0 items-center justify-center rounded-xl border border-line bg-white text-ink transition-colors duration-200 hover:border-brand/40 hover:text-brand"
                   >
-                    <ChevronRight className="size-4 shrink-0" strokeWidth={2.5} aria-hidden />
+                    <ChevronRight className="size-[18px] shrink-0" strokeWidth={2.5} aria-hidden />
                   </button>
                 </div>
               </li>
@@ -882,7 +880,7 @@ function MiniStat({ label, value }: { label: string; value: string }) {
 
 function Count({ value }: { value: number }) {
   return (
-    <span className="num -translate-y-[3px] text-[9px] font-bold opacity-70">{value}</span>
+    <span className="num -translate-y-[3px] text-[11px] font-semibold text-[#6f8f85]">{value}</span>
   );
 }
 
@@ -925,18 +923,18 @@ function ChipSelect({
   return (
     <label
       className={clsx(
-        'tap relative flex h-9 w-auto shrink-0 cursor-pointer items-center justify-between gap-1 rounded-full border px-[7px] font-semibold',
-        compact ? 'max-w-none text-[10.5px] tracking-[-0.01em]' : 'max-w-[124px] text-[11px]',
+        'tap relative flex h-8 w-auto shrink-0 cursor-pointer items-center justify-between gap-1.5 rounded-full border px-3 font-semibold',
+        compact ? 'max-w-none text-[12px] tracking-[-0.01em]' : 'max-w-[130px] text-[13px]',
         value
-          ? 'border-brand/50 bg-brand-soft text-brand shadow-[0_1px_2px_rgba(9,61,45,0.08)]'
-          : 'border-brand/25 bg-brand-soft/60 text-ink-soft hover:border-brand/55 hover:text-brand',
+          ? 'border-brand/45 bg-[#eaf9f4] text-ink shadow-[0_1px_2px_rgba(9,61,45,0.08)]'
+          : 'border-brand/30 bg-[#f1fbf7] text-ink hover:border-brand/55',
       )}
     >
       <span className={clsx('min-w-0', compact ? 'whitespace-nowrap' : 'truncate')}>
-        {hidePrefix ? null : <span className="font-medium text-brand/70">{prefix}:</span>}{' '}
-        {display}
+        {hidePrefix ? null : <span className="font-medium text-brand">{prefix}:</span>}{' '}
+        <span className="font-bold text-ink">{display}</span>
       </span>
-      <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden />
+      <ChevronDown className="size-4 shrink-0 text-ink-soft/80" strokeWidth={2.4} aria-hidden />
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -971,14 +969,14 @@ function FilterButton({
       onClick={onClick}
       aria-pressed={active}
       className={clsx(
-        'tap flex h-7 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-bold shadow-[0_2px_8px_-4px_rgba(9,61,45,0.1)]',
+        'tap flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold shadow-[0_2px_8px_-4px_rgba(9,61,45,0.12)]',
         active
           ? activeClass
-          : 'border-line bg-surface text-ink-soft shadow-xs hover:border-line-strong hover:text-ink',
+          : 'border-line bg-white text-ink shadow-xs hover:border-line-strong',
       )}
     >
       {children}
-      {active ? <X className="size-2.5 opacity-70" strokeWidth={3} aria-hidden /> : null}
+      {active ? <X className="size-3 opacity-70" strokeWidth={3} aria-hidden /> : null}
     </button>
   );
 }
