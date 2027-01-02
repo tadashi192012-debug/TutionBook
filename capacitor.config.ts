@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'app.recult.tuition',
-  appName: 'TuitionBook',
+  appName: 'TuitionMark',
   webDir: 'dist',
   android: {
     // The app is fully offline-first; no cleartext traffic is needed.

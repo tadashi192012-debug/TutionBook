@@ -112,7 +112,7 @@ export function Topbar({
           </div>
           <img
             src={asset('/logo-topbar.webp')}
-            alt="TuitionBook"
+            alt="TuitionMark"
             className={clsx(
               'absolute right-0 h-8 w-auto max-w-[186px] shrink-0 object-contain transition-opacity duration-[320ms] ease-out sm:h-9 sm:max-w-[210px]',
               isHome ? 'pointer-events-none opacity-0' : 'opacity-100',

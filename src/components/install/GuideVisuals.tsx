@@ -110,7 +110,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
         <Frame className="p-1.5" delay={delay}>
           <div className="guide-glow flex w-full items-center gap-1.5 rounded-lg border border-brand/35 bg-brand-soft px-1.5 py-1.5">
             <img src={asset('/icon-192.png')} alt="" width={20} height={20} className="size-5 rounded-md" />
-            <span className="text-[8px] font-bold leading-tight text-ink">TuitionBook</span>
+            <span className="text-[8px] font-bold leading-tight text-ink">TuitionMark</span>
           </div>
         </Frame>
       );
@@ -156,7 +156,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
                 height={20}
                 className="size-5 rounded-md"
               />
-              <span className="text-[8px] font-bold text-ink">TuitionBook</span>
+              <span className="text-[8px] font-bold text-ink">TuitionMark</span>
             </div>
             <div className="flex items-center justify-between gap-1 rounded-md bg-brand-soft px-1.5 py-1">
               <span className="text-[7.5px] font-semibold leading-tight text-accent">
@@ -189,7 +189,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
                 height={18}
                 className="size-[18px] rounded-[5px]"
               />
-              <span className="text-[8px] font-bold text-ink">TuitionBook</span>
+              <span className="text-[8px] font-bold text-ink">TuitionMark</span>
             </div>
           </div>
         </Frame>
@@ -232,7 +232,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
               height={32}
               className="guide-drop size-8 rounded-[9px] shadow-[0_6px_12px_-6px_rgba(9,61,45,0.5)] ring-1 ring-black/5"
             />
-            <span className="text-[7.5px] font-semibold text-ink-soft">TuitionBook</span>
+            <span className="text-[7.5px] font-semibold text-ink-soft">TuitionMark</span>
           </div>
         </Frame>
       );
@@ -242,7 +242,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
         <Frame className="p-1.5" delay={delay}>
           <div className="flex w-full items-center gap-1 rounded-full border border-line bg-[#f7fbfa] px-1.5 py-1">
             <Lock className="size-2.5 shrink-0 text-muted" />
-            <span className="min-w-0 flex-1 truncate text-[7.5px] text-muted">TuitionBook</span>
+            <span className="min-w-0 flex-1 truncate text-[7.5px] text-muted">TuitionMark</span>
             <span className="relative grid size-5 shrink-0 place-items-center rounded-full bg-brand/15 text-accent ring-2 ring-brand/50">
               <MonitorDown className="size-3" />
               <Tap style={{ right: -7, bottom: -7 }} />
@@ -258,7 +258,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
             <span className="grid size-5 shrink-0 place-items-center rounded-md border border-brand/30 bg-white text-accent">
               <MonitorDown className="size-3" />
             </span>
-            <span className="text-[8px] font-bold leading-tight text-ink">Install TuitionBook</span>
+            <span className="text-[8px] font-bold leading-tight text-ink">Install TuitionMark</span>
             <Tap style={{ right: -2, bottom: -2 }} />
           </div>
         </Frame>
@@ -294,7 +294,7 @@ export function GuideVisual({ kind, delay = 0 }: { kind: StepVisualKind; delay?:
         <Frame className="p-1.5" delay={delay}>
           <div className="guide-glow guide-shimmer relative flex w-full items-center gap-1.5 overflow-hidden rounded-full border border-brand/35 bg-brand-soft px-2 py-1.5 text-accent">
             <Link2 className="size-3.5 shrink-0" />
-            <span className="truncate text-[7.5px] font-bold">TuitionBook link</span>
+            <span className="truncate text-[7.5px] font-bold">TuitionMark link</span>
           </div>
         </Frame>
       );

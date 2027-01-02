@@ -810,7 +810,7 @@ export default function Dashboard() {
         title="Set this month's fee"
         description={
           feeTarget
-            ? `${feeTarget.name} has no monthly fee yet. Enter it once — TuitionBook records ${monthLabel(month)} as paid and keeps the fee for the coming months.`
+            ? `${feeTarget.name} has no monthly fee yet. Enter it once — TuitionMark records ${monthLabel(month)} as paid and keeps the fee for the coming months.`
             : undefined
         }
         size="sm"

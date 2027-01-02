@@ -6,7 +6,7 @@
  * VITE_ADMIN_EMAILS (comma separated) overrides this list.
  */
 const env = (import.meta.env as Record<string, string | undefined>).VITE_ADMIN_EMAILS;
-const FALLBACK = 'admin@tuitionbook.app';
+const FALLBACK = 'admin@tuitionmark.app';
 
 export const ADMIN_EMAILS: string[] = (env || FALLBACK)
   .split(',')

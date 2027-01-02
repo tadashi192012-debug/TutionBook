@@ -1,7 +1,7 @@
 /**
  * Records for the Exam & Marks Management System.
  *
- * These live in the same local IndexedDB database as the rest of TuitionBook.
+ * These live in the same local IndexedDB database as the rest of TuitionMark.
  * Exam records keep snapshots (student names, subject names, max/pass marks)
  * so changing a student or the subject library never rewrites history.
  */

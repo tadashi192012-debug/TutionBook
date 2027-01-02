@@ -99,10 +99,10 @@ function assertArray(value: unknown, label: string): unknown[] {
 
 /** Validates a parsed backup before touching the database. */
 export function validateBackup(raw: unknown): BackupFile {
-  if (!raw || typeof raw !== 'object') throw new Error('This file is not a TuitionBook backup.');
+  if (!raw || typeof raw !== 'object') throw new Error('This file is not a TuitionMark backup.');
   const candidate = raw as Partial<BackupFile>;
   if (candidate.app !== 'hishab-tuition-manager') {
-    throw new Error('This JSON file was not exported from TuitionBook.');
+    throw new Error('This JSON file was not exported from TuitionMark.');
   }
   if (!candidate.data || typeof candidate.data !== 'object') {
     throw new Error('Backup file has no data section.');

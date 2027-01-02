@@ -2,7 +2,7 @@
  * Save, update, delete and read operations for the Exam Marks Management System.
  *
  * Every exam write goes through safeWrite() and a Dexie transaction on the
- * same local database the rest of TuitionBook uses. Student, fee and payment
+ * same local database the rest of TuitionMark uses. Student, fee and payment
  * tables are never written here. The storage layer is kept separate from the
  * screens so an optional cloud sync can be added later behind these calls.
  */
@@ -777,7 +777,7 @@ export async function saveAllMarks(
 /* ----------------------------- marks drafts --------------------------- */
 
 function draftKey(examId: string): string {
-  return `tuitionbook:exam-draft:${examId}`;
+  return `tuitionmark:exam-draft:${examId}`;
 }
 
 /** Reads an unsaved draft safely. Bad or corrupted data returns null. */

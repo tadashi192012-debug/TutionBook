@@ -60,7 +60,7 @@ const OS_NAMES: Record<PlatformOS, string> = {
 
 const SAFARI_STEPS = (ipad: boolean): GuideStep[] => [
   {
-    title: 'Open TuitionBook in Safari',
+    title: 'Open TuitionMark in Safari',
     text: 'Open this page in Safari. If you are in another browser, switch to Safari first.',
     visual: 'safari',
   },
@@ -83,7 +83,7 @@ const SAFARI_STEPS = (ipad: boolean): GuideStep[] => [
   },
   {
     title: 'Tap “Add”',
-    text: 'Tap Add at the top right. TuitionBook appears on your Home Screen like an app.',
+    text: 'Tap Add at the top right. TuitionMark appears on your Home Screen like an app.',
     visual: 'add',
   },
 ];
@@ -98,7 +98,7 @@ export function buildGuide(platform: DeviceInfo): Guide {
     return {
       eyebrow: 'Add to Home Screen',
       title: 'Open in Safari to install',
-      description: 'Add TuitionBook to your Home Screen for a convenient app-like experience.',
+      description: 'Add TuitionMark to your Home Screen for a convenient app-like experience.',
       note: 'This in-app browser cannot add apps to the Home Screen. Open this page in Safari, then use the Share menu.',
       steps: [
         {
@@ -131,8 +131,8 @@ export function buildGuide(platform: DeviceInfo): Guide {
   if (platform.isIos && platform.browser === 'safari') {
     return {
       eyebrow: 'Add to Home Screen',
-      title: 'Install TuitionBook',
-      description: 'Add TuitionBook to your Home Screen for a convenient app-like experience.',
+      title: 'Install TuitionMark',
+      description: 'Add TuitionMark to your Home Screen for a convenient app-like experience.',
       note: "iPhone and iPad install apps through Safari's Share menu. A website cannot open the install dialog by itself.",
       steps: SAFARI_STEPS(platform.device === 'ipad'),
       cta: 'Got it',
@@ -156,12 +156,12 @@ export function buildGuide(platform: DeviceInfo): Guide {
 
     return {
       eyebrow: 'Add to Home Screen',
-      title: 'Install TuitionBook',
-      description: 'Add TuitionBook to your Home Screen for a convenient app-like experience.',
+      title: 'Install TuitionMark',
+      description: 'Add TuitionMark to your Home Screen for a convenient app-like experience.',
       note: `On iPhone and iPad, apps are added through the Share menu. ${browserName} supports Add to Home Screen on iOS and iPadOS 16.4 and later. Safari gives the most consistent install experience.`,
       steps: [
         {
-          title: `Open TuitionBook in ${browserName}`,
+          title: `Open TuitionMark in ${browserName}`,
           text: `You are already here in ${browserName}. Continue with these steps, or switch to Safari for the same option.`,
           visual: 'browser',
         },
@@ -178,7 +178,7 @@ export function buildGuide(platform: DeviceInfo): Guide {
         },
         {
           title: 'Tap “Add”',
-          text: 'TuitionBook appears on your Home Screen like an app.',
+          text: 'TuitionMark appears on your Home Screen like an app.',
           visual: 'add',
         },
       ],
@@ -193,7 +193,7 @@ export function buildGuide(platform: DeviceInfo): Guide {
     return {
       eyebrow: 'Install app',
       title: 'Open in your browser to install',
-      description: 'Add TuitionBook to your Home screen for a fast, app-like experience.',
+      description: 'Add TuitionMark to your Home screen for a fast, app-like experience.',
       note: 'This in-app browser cannot install apps. Open this page in Chrome or another browser first.',
       steps: [
         {
@@ -239,15 +239,15 @@ export function buildGuide(platform: DeviceInfo): Guide {
     }
     return {
       eyebrow: 'Install app',
-      title: 'Install TuitionBook',
-      description: 'Add TuitionBook to your Home screen for a fast, app-like experience.',
-      note: 'Your browser did not show the native install prompt. You can install TuitionBook from the browser menu. On supported Chromium browsers, the native Install prompt appears automatically when available.',
+      title: 'Install TuitionMark',
+      description: 'Add TuitionMark to your Home screen for a fast, app-like experience.',
+      note: 'Your browser did not show the native install prompt. You can install TuitionMark from the browser menu. On supported Chromium browsers, the native Install prompt appears automatically when available.',
       steps: [
         { title: 'Open the browser menu', text: openMenu, visual: 'menu' },
         { title: 'Choose the install option', text: pickOption, visual: 'install-row' },
         {
           title: 'Tap Install or Add',
-          text: 'TuitionBook appears on your Home screen like an app.',
+          text: 'TuitionMark appears on your Home screen like an app.',
           visual: 'home-icon',
         },
       ],
@@ -259,8 +259,8 @@ export function buildGuide(platform: DeviceInfo): Guide {
   if (platform.isDesktop && platform.os === 'macos' && platform.browser === 'safari') {
     return {
       eyebrow: 'Install app',
-      title: 'Install TuitionBook',
-      description: 'Install TuitionBook as a desktop app. It opens in its own window, without browser tabs.',
+      title: 'Install TuitionMark',
+      description: 'Install TuitionMark as a desktop app. It opens in its own window, without browser tabs.',
       note: 'Safari adds web apps to the Dock from the File menu. This needs macOS Sonoma (14) or later.',
       steps: [
         {
@@ -275,7 +275,7 @@ export function buildGuide(platform: DeviceInfo): Guide {
         },
         {
           title: 'Click Add',
-          text: 'TuitionBook appears in the Dock and opens in its own window like an app.',
+          text: 'TuitionMark appears in the Dock and opens in its own window like an app.',
           visual: 'app-window',
         },
       ],
@@ -286,28 +286,28 @@ export function buildGuide(platform: DeviceInfo): Guide {
   // Desktop Chromium browsers without a captured prompt.
   if (platform.isDesktop && platform.isChromium) {
     let optionText =
-      'In the menu, choose Install TuitionBook or Install this site as an app.';
+      'In the menu, choose Install TuitionMark or Install this site as an app.';
     if (platform.browser === 'chrome') {
       optionText =
-        'In the menu, choose Install TuitionBook. On some versions it is under Cast, save and share or Save and share.';
+        'In the menu, choose Install TuitionMark. On some versions it is under Cast, save and share or Save and share.';
     } else if (platform.browser === 'edge') {
       optionText = 'In the menu, choose Apps, then Install this site as an app.';
     }
     return {
       eyebrow: 'Install app',
-      title: 'Install TuitionBook',
-      description: 'Install TuitionBook as a desktop app. It opens in its own window, without browser tabs.',
-      note: 'Your browser did not show its install prompt. You can still install TuitionBook from the browser interface. Installation needs a secure HTTPS connection.',
+      title: 'Install TuitionMark',
+      description: 'Install TuitionMark as a desktop app. It opens in its own window, without browser tabs.',
+      note: 'Your browser did not show its install prompt. You can still install TuitionMark from the browser interface. Installation needs a secure HTTPS connection.',
       steps: [
         {
           title: 'Look for the install icon',
           text: 'Look at the right side of the address bar for an install icon (a small screen). You can also open the browser menu.',
           visual: 'address-bar',
         },
-        { title: 'Choose Install TuitionBook', text: optionText, visual: 'desktop-install' },
+        { title: 'Choose Install TuitionMark', text: optionText, visual: 'desktop-install' },
         {
           title: 'Confirm the install',
-          text: 'Click Install. TuitionBook opens in its own window and appears in your app list.',
+          text: 'Click Install. TuitionMark opens in its own window and appears in your app list.',
           visual: 'app-window',
         },
       ],
@@ -318,9 +318,9 @@ export function buildGuide(platform: DeviceInfo): Guide {
   // Firefox desktop and other browsers with no install path.
   return {
     eyebrow: 'Install app',
-    title: 'Install TuitionBook',
-    description: 'TuitionBook works in this browser tab. App installation is not available in this browser.',
-    note: `${browserName} on ${osName} does not offer app installation for websites. Use Chrome, Edge or Safari on this computer to install TuitionBook, or keep using it in this browser.`,
+    title: 'Install TuitionMark',
+    description: 'TuitionMark works in this browser tab. App installation is not available in this browser.',
+    note: `${browserName} on ${osName} does not offer app installation for websites. Use Chrome, Edge or Safari on this computer to install TuitionMark, or keep using it in this browser.`,
     steps: [
       {
         title: 'Use a supported browser',
@@ -337,7 +337,7 @@ export function buildGuide(platform: DeviceInfo): Guide {
       },
       {
         title: 'Keep using this browser',
-        text: 'All TuitionBook features work in this browser too. You do not need to install the app to use them.',
+        text: 'All TuitionMark features work in this browser too. You do not need to install the app to use them.',
         visual: 'info',
       },
     ],

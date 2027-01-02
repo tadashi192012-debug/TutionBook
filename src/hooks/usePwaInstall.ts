@@ -92,7 +92,7 @@ type InstallWindow = Window & {
 };
 
 /** The install survives a reload: a tab in the browser still reads "installed". */
-const KEY = 'tuitionbook:app-installed';
+const KEY = 'tuitionmark:app-installed';
 
 const FALLBACK_PLATFORM: DeviceInfo = {
   os: 'other',
@@ -557,7 +557,7 @@ export async function installApp(): Promise<InstallOutcome> {
 }
 
 /**
- * The one entry point every TuitionBook install button calls.
+ * The one entry point every TuitionMark install button calls.
  * Native prompt when the browser offers it; otherwise the right guide.
  */
 export async function requestInstall(): Promise<InstallOutcome> {

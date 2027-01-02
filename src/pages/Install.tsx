@@ -39,7 +39,7 @@ const COPY = {
     useBrowser: 'Use in browser',
     trustedA: 'Trusted by',
     trustedB: 'Real teachers.',
-    why: 'Why TuitionBook?',
+    why: 'Why TuitionMark?',
     everything: ['Everything You Need.', "Nothing You Don't."],
     features: [
       {
@@ -77,7 +77,7 @@ const COPY = {
     useBrowser: 'ব্রাউজারে ব্যবহার করুন',
     trustedA: 'Trusted by',
     trustedB: 'Real teachers.',
-    why: 'কেন TuitionBook?',
+    why: 'কেন TuitionMark?',
     everything: ['যা দরকার সব আছে।', 'বাড়তি কিছু নেই।'],
     features: [
       {
@@ -142,7 +142,7 @@ function PhoneDashboard() {
       <div className="relative -rotate-[1.5deg] overflow-hidden rounded-[38px] border-[6px] border-[#0b3a2b] bg-[#f7fbfa] shadow-[0_0_0_1px_rgba(9,61,45,0.08),0_2px_6px_rgba(0,0,0,0.12),0_14px_30px_-16px_rgba(9,61,45,0.4),0_42px_80px_-26px_rgba(8,60,45,0.55),0_24px_44px_-18px_rgba(16,191,160,0.35)]">
         <img
           src={asset('/landing/dashboard-screen.webp')}
-          alt="TuitionBook dashboard"
+          alt="TuitionMark dashboard"
           width={720}
           height={1455}
           loading="eager"
@@ -317,7 +317,7 @@ export default function Install() {
           {/* The real logo with its "for smart teachers" line, larger now */}
           <img
             src={asset('/logo-loading.webp')}
-            alt="TuitionBook — for smart teachers"
+            alt="TuitionMark — for smart teachers"
             width={640}
             height={220}
             loading="eager"

@@ -73,7 +73,7 @@ const COPY = {
   privacy: {
     label: 'Privacy',
     heading: 'Your records stay yours',
-    lead: 'TuitionBook never sends a student name to a server. Everything lives in your browser, so it keeps working without internet — and a full backup is one click away.',
+    lead: 'TuitionMark never sends a student name to a server. Everything lives in your browser, so it keeps working without internet — and a full backup is one click away.',
     chip: 'Stored in this browser',
     points: [
       'Your sign-in is only yours — no student data on any server',
@@ -365,7 +365,7 @@ export default function Landing() {
       <div className="px-2.5 pt-2.5 sm:px-4 sm:pt-4">
         <div className="mx-auto w-full max-w-[1280px]">
           <header className="glass-strong sheen sticky top-2.5 z-30 flex h-14 items-center gap-3 rounded-full px-3 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)] sm:top-4 sm:h-[64px] sm:px-5">
-            <Link to="/" className="tap rounded-full" aria-label="TuitionBook home">
+            <Link to="/" className="tap rounded-full" aria-label="TuitionMark home">
               <BrandMark />
             </Link>
 

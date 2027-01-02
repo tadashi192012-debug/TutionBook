@@ -146,7 +146,7 @@ export function Splash() {
       <div className="splash-rise flex flex-col items-center text-center">
         <img
           src={asset('/logo-loading.webp')}
-          alt="TuitionBook"
+          alt="TuitionMark"
           width={640}
           height={220}
           loading="eager"

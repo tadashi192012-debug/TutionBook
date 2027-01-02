@@ -141,7 +141,7 @@ export function InstallGuide() {
           <div className="flex items-start gap-3.5">
             <img
               src={asset('/icon-192.png')}
-              alt="TuitionBook app icon"
+              alt="TuitionMark app icon"
               width={64}
               height={64}
               className="install-icon-in size-16 shrink-0 rounded-[18px] shadow-[0_10px_24px_-12px_rgba(9,61,45,0.55)] ring-1 ring-black/5"

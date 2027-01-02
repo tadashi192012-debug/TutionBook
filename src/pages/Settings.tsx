@@ -217,7 +217,7 @@ export default function SettingsPage() {
           </Card>
 
           <Card>
-            <CardHeader title="About TuitionBook" subtitle="Free, offline-first tuition manager" />
+            <CardHeader title="About TuitionMark" subtitle="Free, offline-first tuition manager" />
             <CardBody className="text-[12px] leading-relaxed text-muted">
               <p>
                 Everything runs in your browser: no subscription, no server copy of your records.

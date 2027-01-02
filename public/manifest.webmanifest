@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "TuitionBook",
-  "short_name": "TuitionBook",
+  "name": "TuitionMark",
+  "short_name": "TuitionMark",
   "description": "For smart teachers.",
   "lang": "en",
   "start_url": "/",

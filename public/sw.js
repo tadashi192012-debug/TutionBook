@@ -1,6 +1,6 @@
-/* TuitionBook service worker: offline-first app shell. */
-const CACHE_NAME = 'tuitionbook-v41';
-const ASSET_VERSION = '2';
+/* TuitionMark service worker: offline-first app shell. */
+const CACHE_NAME = 'tuitionmark-v41';
+const ASSET_VERSION = '3';
 const versioned = (path) => `${path}?v=${ASSET_VERSION}`;
 const APP_SHELL = [
   '/',

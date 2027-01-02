@@ -524,7 +524,7 @@ export function AccountSetup({
         <div className="flex flex-1 flex-col">
           <div className="pt-2 text-center">
             <h1 className="rise-in font-headline text-[clamp(34px,9.5vw,46px)] font-semibold leading-[1.04] tracking-[-0.025em] text-ink">
-              Welcome to TuitionBook
+              Welcome to TuitionMark
             </h1>
             <p
               className="rise-in mx-auto mt-4 max-w-[318px] text-[13.5px] leading-relaxed text-muted"
@@ -595,7 +595,7 @@ export function AccountSetup({
               <div className="mt-4 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-brand">
-                    TuitionBook
+                    TuitionMark
                   </p>
                   <p className="mt-1 font-display text-[21px] font-semibold leading-tight tracking-[-0.02em] text-ink">
                     {mode === 'signup' ? 'Create your account' : 'Welcome back'}

@@ -332,7 +332,7 @@ export default function Admin() {
       <div className="mx-auto w-full max-w-[1180px] px-3 pb-16 pt-4 sm:px-5 md:px-8">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src={asset('/logo-topbar.webp')} alt="TuitionBook" className="h-8 w-auto shrink-0" />
+            <img src={asset('/logo-topbar.webp')} alt="TuitionMark" className="h-8 w-auto shrink-0" />
             <div className="min-w-0 leading-tight">
               <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand">
                 Owner dashboard

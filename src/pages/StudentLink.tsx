@@ -85,11 +85,11 @@ export default function StudentLink({ code }: { code: string }) {
   };
 
   const share = async () => {
-    const text = 'TuitionBook keeps a tuition teacher’s students, fees and dues in one place. Try it:';
+    const text = 'TuitionMark keeps a tuition teacher’s students, fees and dues in one place. Try it:';
     const url = window.location.origin;
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'TuitionBook', text, url });
+        await navigator.share({ title: 'TuitionMark', text, url });
         return;
       }
     } catch {
@@ -105,7 +105,7 @@ export default function StudentLink({ code }: { code: string }) {
           <span className="grid size-7 place-items-center rounded-lg bg-brand text-[15px] font-bold text-white">
             ৳
           </span>
-          TuitionBook
+          TuitionMark
         </div>
 
         {loading ? (
@@ -123,7 +123,7 @@ export default function StudentLink({ code }: { code: string }) {
               href="/"
               className="tap mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 text-[13.5px] font-semibold text-white hover:bg-brand-dark"
             >
-              Open TuitionBook
+              Open TuitionMark
             </a>
           </div>
         ) : step === 'welcome' ? (
@@ -135,7 +135,7 @@ export default function StudentLink({ code }: { code: string }) {
               ৳
             </span>
             <h1 className="mt-4 font-display text-[27px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-              Welcome to TuitionBook
+              Welcome to TuitionMark
             </h1>
             <p className="mx-auto mt-2 max-w-[320px] text-[13.5px] leading-relaxed text-muted">
               {portal.coaching ? (
@@ -406,7 +406,7 @@ function ThankYou({
       >
         <p className="text-[13px] font-semibold text-ink">Help other teachers too</p>
         <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
-          Tell the teachers you know about TuitionBook — fees, dues and reminders in one place, free.
+          Tell the teachers you know about TuitionMark — fees, dues and reminders in one place, free.
         </p>
         <button
           type="button"
@@ -414,7 +414,7 @@ function ThankYou({
           className="tap mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-dark/20 bg-brand text-[13.5px] font-semibold text-white hover:bg-brand-dark"
         >
           <Share2 className="size-4" aria-hidden />
-          Share TuitionBook
+          Share TuitionMark
         </button>
       </div>
 
@@ -423,7 +423,7 @@ function ThankYou({
         className="celebrate-rise mt-5 text-[12.5px] font-medium text-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
         style={{ animationDelay: '0.24s' }}
       >
-        What is TuitionBook?
+        What is TuitionMark?
       </a>
     </div>
   );

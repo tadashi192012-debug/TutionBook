@@ -19,7 +19,7 @@ export function BrandMark({ className = 'h-8' }: { className?: string }) {
     <div className="flex min-w-0 items-center gap-2.5">
       <img
         src={asset('/logo-topbar.webp')}
-        alt="TuitionBook"
+        alt="TuitionMark"
         className={`${className} w-auto shrink-0 object-contain`}
       />
     </div>
