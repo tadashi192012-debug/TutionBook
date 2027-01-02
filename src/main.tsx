@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AppProvider } from './state/AppContext';
 import { hasAccount } from './lib/account';
+import { trackVisit } from './lib/track';
 import './index.css';
 import './ui.css';
 
@@ -14,6 +15,14 @@ if (typeof window !== 'undefined') {
   if (hasAccount() || path === '/pwahome' || path === '/login') {
     void import('./pages/Dashboard').catch(() => {});
   }
+}
+
+// Count this website visit (never inside the installed app). It starts after
+// the page is usable, so the first screen never waits for it.
+if (typeof window !== 'undefined') {
+  const startTracking = () => window.setTimeout(() => trackVisit(), 0);
+  if (document.readyState === 'complete') startTracking();
+  else window.addEventListener('load', startTracking, { once: true });
 }
 
 if ('serviceWorker' in navigator) {

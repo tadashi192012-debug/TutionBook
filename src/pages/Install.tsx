@@ -16,6 +16,7 @@ import {
 import clsx from 'clsx';
 import { requestInstall, usePwaInstall } from '../hooks/usePwaInstall';
 import { asset } from '../lib/assets';
+import { trackBrowserClick, trackInstallClick } from '../lib/track';
 
 /** How long the full screen fades out or in. */
 const FADE_MS = 280;
@@ -278,12 +279,16 @@ export default function Install() {
     });
   };
 
-  const openBrowser = () => {
+  const openBrowser = (source: string) => {
+    trackBrowserClick(source);
     setMenuOpen(false);
     fadeThrough(() => navigate('/login'));
   };
 
-  const handleInstall = async () => {
+  const handleInstall = async (source: string) => {
+    if (phase === 'done') return;
+    // Count every press on the install button, before anything else happens.
+    trackInstallClick(source);
     if (phase !== 'idle') return;
     setMenuOpen(false);
     setPhase('installing');
@@ -374,7 +379,7 @@ export default function Install() {
             <div className="glass-strong absolute right-0 top-[calc(100%+8px)] z-50 w-[220px] rounded-2xl border p-2 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_2px_8px_-2px_rgba(9,61,45,0.1),0_32px_68px_-30px_rgba(9,61,45,0.4)]">
               <button
                 type="button"
-                onClick={handleInstall}
+                onClick={() => void handleInstall('menu')}
                 className={clsx(
                   'tap flex h-11 w-full items-center rounded-xl px-3.5 text-left text-[13.5px] font-semibold',
                   phase === 'done'
@@ -386,7 +391,7 @@ export default function Install() {
               </button>
               <button
                 type="button"
-                onClick={openBrowser}
+                onClick={() => openBrowser('menu')}
                 className="tap mt-1 flex h-11 w-full items-center rounded-xl px-3.5 text-left text-[13.5px] font-medium text-ink-soft underline decoration-brand decoration-2 underline-offset-4 hover:bg-neutral-50 hover:text-accent"
               >
                 {copy.useBrowser}
@@ -445,7 +450,11 @@ export default function Install() {
 
               {/* Big install button, with "Use in browser" right after it */}
               <div className="hero-in mt-7 w-full max-w-[380px]" style={{ animationDelay: '0.1s' }}>
-                <InstallButton label={installLabel} phase={phase} onClick={handleInstall} />
+                <InstallButton
+                  label={installLabel}
+                  phase={phase}
+                  onClick={() => void handleInstall('hero')}
+                />
                 <div
                   className={clsx(
                     'mt-4 flex justify-center',
@@ -454,7 +463,7 @@ export default function Install() {
                 >
                   <button
                     type="button"
-                    onClick={openBrowser}
+                    onClick={() => openBrowser('hero')}
                     className="tap inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-soft underline decoration-brand decoration-2 underline-offset-4 transition-colors hover:text-accent"
                   >
                     <Globe className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
@@ -548,7 +557,7 @@ export default function Install() {
                 <InstallButton
                   label={installLabel}
                   phase={phase}
-                  onClick={handleInstall}
+                  onClick={() => void handleInstall('banner')}
                   className="max-w-[320px]"
                 />
               </div>

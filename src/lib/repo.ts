@@ -12,6 +12,7 @@
  */
 
 import { db, safeWrite } from './db';
+import { saveCurrentTeacher } from './teachers';
 import { todayISO } from './date';
 import { invoiceId } from './ids';
 import type {
@@ -495,6 +496,14 @@ export async function saveSettings(patch: Partial<AppSettings>): Promise<void> {
       updatedAt: Date.now(),
     } as AppSettings);
   });
+
+  // Mirror the teacher's details to the owner dashboard, in the background.
+  const teacher: { name?: string; institute?: string; phone?: string; altPhone?: string } = {};
+  if (typeof patch.tutorName === 'string') teacher.name = patch.tutorName;
+  if (typeof patch.instituteName === 'string') teacher.institute = patch.instituteName;
+  if (typeof patch.phone === 'string') teacher.phone = patch.phone;
+  if (typeof patch.altPhone === 'string') teacher.altPhone = patch.altPhone;
+  if (Object.keys(teacher).length > 0) saveCurrentTeacher(teacher);
 }
 
 /* ------------------------------ first run --------------------------- */

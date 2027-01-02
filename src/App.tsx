@@ -31,6 +31,9 @@ import Entry, { dismissBootSplash, splashRemaining } from './components/entry/En
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { resolveSession } from './lib/session';
 import { isPortalCode } from './lib/linkCode';
+import { readAccount } from './lib/account';
+import { homeFor } from './lib/admin';
+const Admin = lazy(() => import('./pages/Admin'));
 
 /** Both new pages need Firestore, so they load only when opened. */
 const AddStudents = lazy(() => import('./pages/AddStudents'));
@@ -54,6 +57,7 @@ const APP_SEGMENTS = new Set([
   'import-export',
   'settings',
   'add-students',
+  'admin',
 ]);
 
 /**
@@ -171,6 +175,13 @@ function AppShell() {
     };
     void run();
   }, [month]);
+
+  useEffect(() => {
+    // Keep the teacher's last-seen time fresh for the owner dashboard.
+    void import('./lib/teachers')
+      .then((mod) => mod.touchTeacher())
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     // Jump straight to the top on a page change: the smooth page scroll would
@@ -302,6 +313,7 @@ function RootGate() {
  */
 function BrowserGate() {
   const [known, setKnown] = useState(false);
+  const [home, setHome] = useState('/app');
   const [checkDone, setCheckDone] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
 
@@ -315,6 +327,7 @@ function BrowserGate() {
     void resolveSession().then((signedIn) => {
       if (!active) return;
       setKnown(signedIn);
+      if (signedIn) setHome(homeFor(readAccount()?.email));
       setCheckDone(true);
     });
     return () => {
@@ -329,7 +342,7 @@ function BrowserGate() {
   // The loading screen from index.html shows once; this screen stays empty
   // behind it until the one second and the sign-in check are both done.
   if (!ready) return <div className="min-h-screen bg-[#f3fbf7]" aria-hidden />;
-  if (known) return <Navigate to="/app" replace />;
+  if (known) return <Navigate to={home} replace />;
   return (
     <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <Install />
@@ -360,6 +373,15 @@ export default function App() {
         <Route path="/about" element={<Install />} />
         <Route path="/install" element={<Install />} />
         <Route path="/download" element={<Install />} />
+        {/* Owner analytics dashboard: only the owner email opens it. */}
+        <Route
+          path="/admin"
+          element={
+            <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+              <Admin />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<RootRoutes />} />
       </Routes>
       <InstallGuideHost />

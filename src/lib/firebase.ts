@@ -24,6 +24,9 @@ const config: FirebaseOptions = {
   measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || undefined,
 };
 
+/** The public web config (also used by the light REST analytics writer). */
+export const firebaseConfig: FirebaseOptions = config;
+
 /** False only if the build was made without the Firebase values. */
 export const firebaseReady = Boolean(config.apiKey && config.authDomain && config.appId);
 

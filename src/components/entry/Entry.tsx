@@ -7,6 +7,7 @@ import { AccountSetup } from '../onboarding/AccountSetup';
 import { resolveSession } from '../../lib/session';
 import { auth } from '../../lib/firebase';
 import { readAccount, saveAccount } from '../../lib/account';
+import { homeFor } from '../../lib/admin';
 
 type Stage = 'splash' | 'hero' | 'welcome';
 
@@ -40,6 +41,7 @@ export default function Entry() {
   const navigate = useNavigate();
   const [stage, setStage] = useState<Stage>('splash');
   const [known, setKnown] = useState(false);
+  const [home, setHome] = useState('/app');
   const [checkDone, setCheckDone] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
 
@@ -73,7 +75,7 @@ export default function Entry() {
         } catch {
           // Celebration is cosmetic; missing storage is fine.
         }
-        navigate('/app', { replace: true });
+        navigate(homeFor(user.email ?? ''), { replace: true });
       })
       .catch(() => {
         // A failed redirect result leaves the teacher on the welcome screen.
@@ -88,6 +90,7 @@ export default function Entry() {
     void resolveSession().then((signedIn) => {
       if (!active) return;
       setKnown(signedIn);
+      if (signedIn) setHome(homeFor(readAccount()?.email));
       setCheckDone(true);
     });
     return () => {
@@ -111,7 +114,7 @@ export default function Entry() {
     return <div className="min-h-screen bg-[#f3fbf7]" aria-hidden />;
   }
   if (stage === 'hero') return <HeroStage onStart={() => setStage('welcome')} />;
-  if (stage === 'welcome' && known) return <Navigate to="/app" replace />;
+  if (stage === 'welcome' && known) return <Navigate to={home} replace />;
 
   if (stage === 'welcome') {
     return (
@@ -122,7 +125,7 @@ export default function Entry() {
           } catch {
             // Celebration is cosmetic; missing storage is fine.
           }
-          navigate('/app', { replace: true });
+          navigate(homeFor(readAccount()?.email), { replace: true });
         }}
       />
     );

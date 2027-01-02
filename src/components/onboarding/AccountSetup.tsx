@@ -12,6 +12,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
 import { auth } from '../../lib/firebase';
 import { readAccount, saveAccount } from '../../lib/account';
+import { saveTeacher } from '../../lib/teachers';
 import { saveSettings } from '../../lib/repo';
 import { parseMoney } from '../../lib/money';
 import { classFeeKey, readClassFees, saveClassFees } from '../../lib/classFees';
@@ -252,7 +253,34 @@ export function AccountSetup({
   const finish = async (
     account: { uid: string; email: string; name: string },
     keepSettings: boolean,
+    source: 'signup' | 'signin' | 'google' = 'signin',
   ) => {
+    saveAccount({
+      uid: account.uid,
+      email: account.email,
+      name: account.name,
+      institute: keepSettings ? values.institute.trim() : '',
+      createdAt: Date.now(),
+    });
+
+    // Teacher details for the owner dashboard, saved quietly in the background.
+    const bookReady = keepSettings && !authFirst && !welcome;
+    const teacher: Parameters<typeof saveTeacher>[0] = {
+      uid: account.uid,
+      email: account.email,
+      source,
+    };
+    if (account.name.trim()) teacher.name = account.name.trim();
+    if (source !== 'signin') teacher.createdAt = Date.now();
+    if (bookReady) {
+      teacher.institute = values.institute.trim();
+      teacher.phone = values.phone.trim();
+      teacher.altPhone = values.altPhone.trim();
+      teacher.classes = plannedClasses;
+      teacher.classCount = plannedClasses.length;
+    }
+    saveTeacher(teacher);
+
     if (keepSettings) {
       try {
         void saveSettings({
@@ -265,13 +293,6 @@ export function AccountSetup({
         // A storage failure must not throw away a created account.
       }
     }
-    saveAccount({
-      uid: account.uid,
-      email: account.email,
-      name: account.name,
-      institute: keepSettings ? values.institute.trim() : '',
-      createdAt: Date.now(),
-    });
 
     if (!authFirst && !bookOnly) {
       // The book details are complete by the time the account is saved.
@@ -307,12 +328,21 @@ export function AccountSetup({
       if (authFirst || welcome) {
         // Sign in first, details come later: save only the account note.
         const existing = readAccount();
+        const googleName = user.displayName || existing?.name || 'Teacher';
         saveAccount({
           uid: user.uid,
           email: user.email ?? '',
-          name: user.displayName || existing?.name || 'Teacher',
+          name: googleName,
           institute: existing?.institute ?? '',
           createdAt: existing?.createdAt ?? Date.now(),
+        });
+        saveTeacher({
+          uid: user.uid,
+          email: user.email ?? '',
+          name: googleName,
+          institute: existing?.institute || undefined,
+          source: 'google',
+          createdAt: Date.now(),
         });
         setBusy(null);
         onDone();
@@ -325,6 +355,7 @@ export function AccountSetup({
             name: user.displayName ?? values.tutor.trim() ?? 'Teacher',
           },
           true,
+          'google',
         );
       }
     } catch (error) {
@@ -371,7 +402,7 @@ export function AccountSetup({
         } catch {
           // The name is optional on the account; it is already saved locally.
         }
-        await finish({ uid: credential.user.uid, email, name }, true);
+        await finish({ uid: credential.user.uid, email, name }, true, 'signup');
       } else {
         const credential = await signInWithEmailAndPassword(auth, email, values.password);
         await finish(
@@ -381,6 +412,7 @@ export function AccountSetup({
             name: credential.user.displayName ?? values.tutor.trim(),
           },
           false,
+          'signin',
         );
       }
     } catch (error) {

@@ -6,6 +6,7 @@ import { NAV_ITEMS } from './nav';
 import { AddClassModal, BatchModal } from '../classes/QuickAddModals';
 import { requestInstall, usePwaInstall } from '../../hooks/usePwaInstall';
 import { asset } from '../../lib/assets';
+import { trackInstallClick } from '../../lib/track';
 
 /**
  * Fallback only: the panel normally leaves on its own `animationend` (300ms).
@@ -235,7 +236,10 @@ function SidebarContent({
           ) : !standalone ? (
             <button
               type="button"
-              onClick={() => void requestInstall()}
+              onClick={() => {
+                trackInstallClick('sidebar');
+                void requestInstall();
+              }}
               className="tap flex h-10 w-full items-center justify-center gap-2 rounded-full border border-brand/30 bg-brand px-3 text-[13px] font-semibold text-[#04231b] shadow-[0_8px_20px_-12px_rgba(16,191,160,0.6)] hover:bg-brand-dark"
               aria-label="Install app"
               title="Install app"
